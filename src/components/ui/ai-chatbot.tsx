@@ -823,21 +823,24 @@ export function AiChatbot() {
   const panelDimensions = useMemo<CSSProperties>(() => {
     if (requestMode) {
       return {
-        height: 'min(760px, calc(100dvh - 6rem))',
-        width: 'min(760px, calc(100vw - 2.5rem))',
+        height: 'min(700px, calc(100dvh - 6.25rem))',
+        maxHeight: 'calc(100dvh - 6.25rem)',
+        width: 'min(700px, calc(100vw - 1.5rem))',
       }
     }
 
     if (messages.length > 3) {
       return {
-        height: 'min(720px, calc(100dvh - 6rem))',
-        width: 'min(560px, calc(100vw - 2.5rem))',
+        height: 'min(660px, calc(100dvh - 6.25rem))',
+        maxHeight: 'calc(100dvh - 6.25rem)',
+        width: 'min(540px, calc(100vw - 1.5rem))',
       }
     }
 
     return {
-      height: 'min(620px, calc(100dvh - 7rem))',
-      width: 'min(430px, calc(100vw - 2.5rem))',
+      height: 'min(580px, calc(100dvh - 6.25rem))',
+      maxHeight: 'calc(100dvh - 6.25rem)',
+      width: 'min(420px, calc(100vw - 1.5rem))',
     }
   }, [messages.length, requestMode])
 
@@ -1350,7 +1353,12 @@ export function AiChatbot() {
       setCallActive(false)
       callActiveRef.current = false
       setVoiceStatus('error')
-      setVoiceError(error instanceof Error ? error.message : 'Microphone permission was denied.')
+      const rawMessage = error instanceof Error ? error.message : ''
+      setVoiceError(
+        /denied|notallowed|permission/i.test(rawMessage)
+          ? 'Allow mic access in browser settings or type below.'
+          : rawMessage || 'Microphone permission was denied.',
+      )
     }
   }
 
@@ -1417,11 +1425,11 @@ export function AiChatbot() {
   }
 
   return (
-    <div className="fixed bottom-5 left-5 z-50">
+    <div className="fixed bottom-4 left-3 z-50 sm:bottom-5 sm:left-5">
       <AnimatePresence>
         {open ? (
           <motion.section
-            className="studio-nav-bar absolute bottom-[7.5rem] left-0 flex max-h-[calc(100dvh-2.5rem)] flex-col overflow-hidden rounded-2xl text-[#f5f5f7]"
+            className="studio-nav-bar absolute bottom-[4rem] left-0 flex flex-col overflow-hidden rounded-2xl text-[#f5f5f7]"
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.96 }}
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.96 }}
@@ -1429,7 +1437,7 @@ export function AiChatbot() {
             style={{ ...motionStyle, ...panelDimensions }}
             aria-label="CodeForgers AI assistant"
           >
-            <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+            <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f5f5f7] text-[#08090c]">
                   <Bot className="h-4.5 w-4.5" aria-hidden="true" />
@@ -1451,8 +1459,8 @@ export function AiChatbot() {
 
             <div
               ref={messageListRef}
-              className={`ai-chat-scroll overflow-y-auto px-4 py-4 ${
-                requestMode ? 'max-h-[34dvh] min-h-[112px] shrink-0 sm:max-h-[260px]' : 'flex-1'
+              className={`ai-chat-scroll min-h-0 overflow-y-auto px-4 py-4 ${
+                requestMode ? 'max-h-[22dvh] min-h-[72px] shrink-0 sm:max-h-[200px]' : 'flex-1'
               }`}
             >
               <div className="grid gap-3">
@@ -1494,7 +1502,7 @@ export function AiChatbot() {
               </div>
             </div>
 
-            <div className="flex min-h-0 shrink flex-col border-t border-white/10 px-4 py-3">
+            <div className={`flex min-h-0 flex-col border-t border-white/10 px-4 py-3 ${requestMode ? 'flex-1' : 'shrink-0'}`}>
               <div className="mb-3 flex shrink-0 flex-wrap gap-2">
                 {quickActions.map((action) => (
                   <motion.button
@@ -1713,38 +1721,40 @@ export function AiChatbot() {
       </AnimatePresence>
 
       <div className="flex flex-col items-start gap-2.5">
-        <motion.button
-          type="button"
-          onClick={() => {
-            if (callActive) {
-              endVoiceCall()
-              return
-            }
+        {!open ? (
+          <motion.button
+            type="button"
+            onClick={() => {
+              if (callActive) {
+                endVoiceCall()
+                return
+              }
 
-            void startVoiceCall()
-          }}
-          disabled={callButtonDisabled}
-          className={`inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 md:gap-2.5 md:pr-5 ${
-            callActive ? 'bg-[#d96b38] text-white shadow-lg' : 'studio-nav-bar text-[#f5f5f7]'
-          }`}
-          aria-label={callButtonLabel}
-          aria-pressed={callActive}
-          whileHover={shouldReduceMotion || callButtonDisabled ? undefined : { y: -2 }}
-          whileTap={shouldReduceMotion || callButtonDisabled ? undefined : { scale: 0.95 }}
-          transition={buttonSpring}
-        >
-          {callActive ? (
-            voiceStatus === 'speaking' ? (
-              <Volume2 className="h-4 w-4" aria-hidden="true" />
+              void startVoiceCall()
+            }}
+            disabled={callButtonDisabled}
+            className={`inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 md:gap-2.5 md:pr-5 ${
+              callActive ? 'bg-[#d96b38] text-white shadow-lg' : 'studio-nav-bar text-[#f5f5f7]'
+            }`}
+            aria-label={callButtonLabel}
+            aria-pressed={callActive}
+            whileHover={shouldReduceMotion || callButtonDisabled ? undefined : { y: -2 }}
+            whileTap={shouldReduceMotion || callButtonDisabled ? undefined : { scale: 0.95 }}
+            transition={buttonSpring}
+          >
+            {callActive ? (
+              voiceStatus === 'speaking' ? (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <PhoneOff className="h-4 w-4" aria-hidden="true" />
+              )
             ) : (
-              <PhoneOff className="h-4 w-4" aria-hidden="true" />
-            )
-          ) : (
-            <PhoneCall className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span className="md:hidden">{callActive ? 'End' : 'Call'}</span>
-          <span className="hidden md:inline">{callButtonLabel}</span>
-        </motion.button>
+              <PhoneCall className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span className="md:hidden">{callActive ? 'End' : 'Call'}</span>
+            <span className="hidden md:inline">{callButtonLabel}</span>
+          </motion.button>
+        ) : null}
 
         <motion.button
           type="button"

@@ -40,6 +40,7 @@ import {
 import { AiChatbot } from './components/ui/ai-chatbot'
 import { AdminSection } from './components/ui/AdminSection'
 import { CodeForgersMark } from './components/ui/CodeForgersMark'
+import { ProjectsSection } from './components/sections/ProjectsSection'
 import { SpotlightPanel } from './components/ui/SpotlightPanel'
 import {
   floatingContacts,
@@ -77,6 +78,7 @@ function App() {
   const [siteContent, setSiteContent] = useState<EditableSiteContent>(defaultSiteContent)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [selectedWork, setSelectedWork] = useState<Work | null>(null)
+  const [contentRevision, setContentRevision] = useState(0)
   const [submittedName, setSubmittedName] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -84,7 +86,14 @@ function App() {
   useEffect(() => {
     fetch('/api/site-content')
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: EditableSiteContent | null) => data && setSiteContent(data))
+      .then((data: EditableSiteContent | null) => {
+        if (!data) return
+        setSiteContent({
+          ...data,
+          projects: data.projects?.length ? data.projects : defaultSiteContent.projects,
+        })
+        setContentRevision((rev) => rev + 1)
+      })
       .catch(() => undefined)
   }, [])
 
@@ -215,10 +224,9 @@ function App() {
           ) : null}
 
           {activeSection === 'work' ? (
-            <WorkSection
+            <ProjectsSection
               shouldReduceMotion={shouldReduceMotion}
               projects={siteContent.projects}
-              onInspectWork={setSelectedWork}
             />
           ) : null}
 
@@ -239,7 +247,7 @@ function App() {
           ) : null}
 
           {activeSection === 'admin' ? (
-            <AdminSection content={siteContent} onSave={setSiteContent} shouldReduceMotion={shouldReduceMotion} />
+            <AdminSection key={contentRevision} content={siteContent} onSave={setSiteContent} shouldReduceMotion={shouldReduceMotion} />
           ) : null}
 
           <Footer scrollToSection={scrollToSection} shouldReduceMotion={shouldReduceMotion} />
@@ -303,7 +311,7 @@ function Navigation({
 
   const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, target: string) => {
     const currentIndex = siteTabs.findIndex((tab) => tab.target === target)
-    let nextIndex = currentIndex
+    let nextIndex: number
 
     if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % siteTabs.length
     else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + siteTabs.length) % siteTabs.length
@@ -504,7 +512,7 @@ function HeroSection({
 
           <motion.button
             type="button"
-            onClick={() => scrollToSection('portfolio')}
+            onClick={() => scrollToSection('work')}
             className="studio-btn-ghost inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-8 text-sm font-semibold sm:w-auto"
             whileHover={shouldReduceMotion ? undefined : { y: -1 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
@@ -691,42 +699,12 @@ function PortfolioSection({
   )
 }
 
-function WorkSection({
-  shouldReduceMotion,
-  projects,
-  onInspectWork,
-}: {
-  shouldReduceMotion: boolean
-  projects: Work[]
-  onInspectWork: (work: Work) => void
-}) {
-  return (
-    <section id="work" className="relative px-6 py-24 sm:px-10 lg:px-16 lg:py-32">
-      <div className="mx-auto max-w-7xl">
-        <SectionHeading
-          eyebrow="Selected Work"
-          title="A space for what we forge next."
-          copy="Client projects and case studies will appear here as they are ready to share."
-          shouldReduceMotion={shouldReduceMotion}
-        />
-        {projects.length ? (
-          <div className="mt-8 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-7">
-            {projects.map((work) => (
-              <WorkFrame key={work.id} work={work} onInspect={() => onInspectWork(work)} shouldReduceMotion={shouldReduceMotion} />
-            ))}
-          </div>
-        ) : (
-          <SpotlightPanel disabled={shouldReduceMotion} className="mt-10 min-h-56 p-6 sm:mt-14 sm:p-10">
-            <div className="flex min-h-40 flex-col items-start justify-center">
-              <p className="font-mono-index text-[10px] uppercase tracking-[0.2em] text-[#d96b38]">No projects published yet</p>
-              <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#f5f5f7] sm:text-2xl">The workbench is ready.</h3>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#9499a6]">New client work will be added here as each project is approved for launch.</p>
-            </div>
-          </SpotlightPanel>
-        )}
-      </div>
-    </section>
-  )
+const PORTFOLIO_PREVIEW_SPEED = 0.5
+
+function applySlowPreviewPlayback(video: HTMLVideoElement | null) {
+  if (!video) return
+  video.defaultPlaybackRate = PORTFOLIO_PREVIEW_SPEED
+  video.playbackRate = PORTFOLIO_PREVIEW_SPEED
 }
 
 function WorkFrame({
@@ -740,7 +718,9 @@ function WorkFrame({
 }) {
   const frameRef = useRef<HTMLDivElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const pauseTimerRef = useRef<number | null>(null)
   const [isHovering, setIsHovering] = useState(false)
+  const [videoReady, setVideoReady] = useState(false)
 
   const { scrollYProgress } = useScroll({
     target: frameRef,
@@ -749,19 +729,42 @@ function WorkFrame({
   const scrollRotateX = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : 5, 0])
   const scrollScale = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 1 : 0.96, 1])
 
+  useEffect(() => {
+    return () => {
+      if (pauseTimerRef.current !== null) {
+        window.clearTimeout(pauseTimerRef.current)
+      }
+    }
+  }, [])
+
   const handleEnter = () => {
+    if (pauseTimerRef.current !== null) {
+      window.clearTimeout(pauseTimerRef.current)
+      pauseTimerRef.current = null
+    }
     setIsHovering(true)
-    if (!shouldReduceMotion && videoRef.current) {
-      void videoRef.current.play().catch(() => {})
+    const video = videoRef.current
+    if (!shouldReduceMotion && video) {
+      if (video.readyState >= 2) {
+        setVideoReady(true)
+      }
+      applySlowPreviewPlayback(video)
+      void video.play().catch(() => {})
     }
   }
 
   const handleLeave = () => {
     setIsHovering(false)
-    if (videoRef.current) {
-      videoRef.current.pause()
+    if (pauseTimerRef.current !== null) {
+      window.clearTimeout(pauseTimerRef.current)
     }
+    pauseTimerRef.current = window.setTimeout(() => {
+      videoRef.current?.pause()
+      pauseTimerRef.current = null
+    }, 520)
   }
+
+  const showVideo = isHovering && videoReady && !shouldReduceMotion && Boolean(work.video)
 
   return (
     <motion.div
@@ -787,35 +790,48 @@ function WorkFrame({
               {work.href.replace('https://', '').replace(/\/$/, '')}
             </span>
           </div>
-          <span className="font-mono-index text-[10px] uppercase tracking-[0.18em] text-[#9499a6]">
-            {isHovering ? 'Playing' : 'Hover preview'}
+          <span className="font-mono-index inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-[#9499a6]">
+            {showVideo ? (
+              <>
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#d96b38]" />
+                Playing
+              </>
+            ) : (
+              'Hover preview'
+            )}
           </span>
         </div>
 
         {/* Media Viewport */}
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#060709]">
-          <img
-            src={work.image}
-            alt={`${work.title} preview`}
-            loading="lazy"
-            className={`h-full w-full object-cover object-top transition-all duration-700 ${
-              isHovering && !shouldReduceMotion ? 'scale-[1.02] opacity-0' : 'opacity-95 group-hover:scale-[1.015]'
-            }`}
-          />
-          {!shouldReduceMotion ? (
-            <video
-              ref={videoRef}
-              src={work.video}
-              poster={work.image}
-              muted
-              loop
-              playsInline
-              preload="none"
-              className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
-                isHovering ? 'opacity-100' : 'opacity-0'
-              }`}
+          <div className="relative h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.015]">
+            <img
+              src={work.image}
+              alt={`${work.title} preview`}
+              loading="lazy"
+              className="h-full w-full object-cover object-top opacity-95"
             />
-          ) : null}
+            {!shouldReduceMotion && work.video ? (
+              <video
+                ref={videoRef}
+                src={work.video}
+                poster={work.image}
+                muted
+                loop
+                playsInline
+                preload="auto"
+                onCanPlay={() => setVideoReady(true)}
+                onLoadedMetadata={(event) => {
+                  applySlowPreviewPlayback(event.currentTarget)
+                  if (event.currentTarget.readyState >= 2) setVideoReady(true)
+                }}
+                onPlay={(event) => applySlowPreviewPlayback(event.currentTarget)}
+                className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ease-out ${
+                  showVideo ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            ) : null}
+          </div>
         </div>
 
         {/* Details */}
@@ -1190,6 +1206,8 @@ function WorkModal({
                   muted
                   loop
                   playsInline
+                  onLoadedMetadata={(event) => applySlowPreviewPlayback(event.currentTarget)}
+                  onPlay={(event) => applySlowPreviewPlayback(event.currentTarget)}
                   className="h-full w-full object-cover object-top"
                 />
               )}

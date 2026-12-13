@@ -43,8 +43,6 @@ export function AdminSection({
       .finally(() => setCheckingSession(false))
   }, [])
 
-  useEffect(() => setDraft(content), [content])
-
   const signIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
@@ -57,7 +55,9 @@ export function AdminSection({
       if (!response.ok) throw new Error(data.error || 'Sign in failed.')
       const savedResponse = await fetch('/api/admin/content')
       if (!savedResponse.ok) throw new Error((await savedResponse.json()).error || 'Could not load saved content.')
-      onSave(await savedResponse.json() as EditableSiteContent)
+      const savedContent = await savedResponse.json() as EditableSiteContent
+      onSave(savedContent)
+      setDraft(savedContent)
       setAuthenticated(true)
       setPassword('')
     } catch (cause) {

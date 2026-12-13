@@ -114,19 +114,34 @@ export const services: Service[] = [
   },
 ]
 
-export const works: Work[] = [
+export const defaultProjects: Work[] = [
   {
-    id: 'jaskaranveer-portfolio',
-    title: 'Jaskaranveer Portfolio',
-    subtitle: 'Backend & Full-Systems Showcase',
+    id: 'pink-farm',
+    title: 'Pink Farm',
+    subtitle: 'Organic Storefront & E-Commerce',
     description:
-      'A comprehensive showcase of technical expertise, featuring responsive web applications, modern interfaces, and scalable web solutions.',
-    href: jaskaranPortfolio,
-    image: '/jaskaran-portfolio-hero.png',
-    video: '/jaskaran-preview.mp4',
-    tags: ['Web Developer', 'Scalable Systems'],
-    stack: ['React', 'TypeScript', 'Backend APIs', 'Modern UI'],
+      'Full-stack organic lifestyle storefront with Next.js App Router, MongoDB, Prisma ORM, Brevo OTP auth, and Razorpay checkout.',
+    href: 'https://www.pinkfarm.in/',
+    image: '/projects/pinkfarm.webp',
+    video: '',
+    tags: ['Next.js', 'Prisma', 'MongoDB'],
+    stack: ['Razorpay', 'Vercel'],
   },
+  {
+    id: 'tr-enterprises',
+    title: 'TR Enterprises',
+    subtitle: 'Corporate Web Presence',
+    description:
+      'A business website for presenting services, brand details, and customer contact paths through a direct web presence.',
+    href: 'https://tr-enterpriises.vercel.app/',
+    image: '/projects/tr.webp',
+    video: '',
+    tags: ['Business', 'Website'],
+    stack: ['Vercel', 'Responsive'],
+  },
+]
+
+export const works: Work[] = [
   {
     id: 'manijit-portfolio',
     title: 'Manijit Portfolio',
@@ -138,6 +153,18 @@ export const works: Work[] = [
     video: '/manijit-preview.mp4',
     tags: ['Web Developer', 'Interactive UI'],
     stack: ['React', 'Motion', 'Frontend Systems', 'Responsive UX'],
+  },
+  {
+    id: 'jaskaranveer-portfolio',
+    title: 'Jaskaranveer Portfolio',
+    subtitle: 'Backend & Full-Systems Showcase',
+    description:
+      'A comprehensive showcase of technical expertise, featuring responsive web applications, modern interfaces, and scalable web solutions.',
+    href: jaskaranPortfolio,
+    image: '/jaskaran-portfolio-hero.png',
+    video: '/jaskaran-preview.mp4',
+    tags: ['Web Developer', 'Scalable Systems'],
+    stack: ['React', 'TypeScript', 'Backend APIs', 'Modern UI'],
   },
 ]
 
@@ -170,6 +197,17 @@ export const processSteps: ProcessStep[] = [
 
 export const founders: Founder[] = [
   {
+    name: 'Manijit Sau',
+    role: 'Co-Founder & Web Developer',
+    specialty: 'Frontend Technologies & Interface Craft',
+    description:
+      'Web developer focused on frontend technologies, building premium web applications and scalable digital solutions.',
+    portfolio: manijitPortfolio,
+    whatsapp: 'https://wa.me/916280967201',
+    image: '/manijit.jpg',
+    imageClass: 'object-[center_14%]',
+  },
+  {
     name: 'Jaskaranveer Singh',
     role: 'Co-Founder & Web Developer',
     specialty: 'Backend Technologies & Scalable Solutions',
@@ -180,17 +218,6 @@ export const founders: Founder[] = [
     image: '/jaskaran-cropped.jpg',
     imageClass: 'object-[center_30%] scale-[1.28]',
   },
-  {
-    name: 'Manijit Sau',
-    role: 'Co-Founder & Web Developer',
-    specialty: 'Frontend Technologies & Interface Craft',
-    description:
-      'Web developer focused on frontend technologies, building premium web applications and scalable digital solutions.',
-    portfolio: manijitPortfolio,
-    whatsapp: 'https://wa.me/916280967201',
-    image: '/manijit.jpg',
-    imageClass: 'object-[center_20%] scale-[1.35]',
-  },
 ]
 
 export const floatingContacts: FloatingContact[] = [
@@ -199,7 +226,7 @@ export const floatingContacts: FloatingContact[] = [
     role: 'Co-Founder & Web Developer',
     href: 'https://wa.me/916280967201',
     image: '/manijit.jpg',
-    imageClass: 'object-[center_20%] scale-[1.35]',
+    imageClass: 'object-[center_15%] scale-[1.18]',
   },
   {
     name: 'Jaskaranveer Singh',

@@ -14,15 +14,20 @@ export type ChatResult = {
 
 export type ResponseMode = 'text' | 'voice'
 
-type GroqChatMessage = {
-  role: 'assistant' | 'system' | 'user'
-  content: string
+type GeminiContentPart = {
+  text?: string
+  thought?: boolean
 }
 
-type GroqResponse = {
-  choices?: Array<{
-    message?: {
-      content?: string
+type GeminiContent = {
+  role: 'model' | 'user'
+  parts: Array<{ text: string }>
+}
+
+type GeminiResponse = {
+  candidates?: Array<{
+    content?: {
+      parts?: GeminiContentPart[]
     }
   }>
   error?: {
@@ -30,8 +35,8 @@ type GroqResponse = {
   }
 }
 
-const defaultGroqModel = 'llama-3.3-70b-versatile'
-const groqEndpoint = 'https://api.groq.com/openai/v1/chat/completions'
+const defaultGeminiModel = 'gemini-3.5-flash-lite'
+const geminiApiBase = 'https://generativelanguage.googleapis.com/v1beta/models'
 
 const systemPrompt = `
 You are the CodeForgers AI assistant for a creative 3D web systems studio (formerly The Code Forge). Your job is to qualify visitors, explain services clearly, and help them send useful appointment or email requests.
@@ -42,6 +47,7 @@ Use these business facts whenever the visitor asks about the company:
 - Email: thecodeforge@outlook.com.
 - Phone: +91 9781010283 and +91 6280962201.
 - Services: custom websites, landing pages, portfolios, business platforms, e-commerce solutions, 3D WebGL experiences, dashboards, admin panels, SaaS interfaces, internal tools, digital strategy, conversion-focused content structure, SEO foundations, performance optimization, responsive React builds, mobile usability, and launch support.
+- Shipped Work: Pink Farm (full-stack Next.js, Prisma, MongoDB & Razorpay organic e-commerce storefront at https://www.pinkfarm.in/) and TR Enterprises (corporate web presence at https://tr-enterpriises.vercel.app/).
 - Process: clarify goals and audience, shape interface/content flow, build with clean React components, then check speed, mobile behavior, SEO basics, and handoff details.
 - Founders: Jaskaranveer Singh, Co-Founder and Web Developer (backend technologies & scalable systems), portfolio https://jaskaranveerportfolio.vercel.app/. Manijit Sau, Co-Founder and Web Developer (frontend technologies & modern interfaces), portfolio https://manijitportfolio.vercel.app/.
 - Portfolio work shown on the site: Jaskaranveer Portfolio and Manijit Portfolio.
@@ -63,44 +69,68 @@ Behavior:
 - Do not invent prices, availability, guarantees, or external integrations.
 `.trim()
 
-function sanitizeMessages(messages: PublicChatMessage[]): GroqChatMessage[] {
-  return messages
+function sanitizeMessages(messages: PublicChatMessage[]): GeminiContent[] {
+  const cleaned = messages
     .filter((message) => message.role === 'user' || message.role === 'assistant')
     .map((message) => ({
-      role: message.role as 'assistant' | 'user',
-      content: String(message.content ?? '').slice(0, 4000),
+      role: (message.role === 'assistant' ? 'model' : 'user') as 'model' | 'user',
+      text: String(message.content ?? '').slice(0, 4000).trim(),
     }))
-    .filter((message) => message.content.trim().length > 0)
+    .filter((message) => message.text.length > 0)
     .slice(-12)
+
+  // Gemini generateContent expects the conversation to begin with a user turn
+  while (cleaned.length > 0 && cleaned[0].role === 'model') {
+    cleaned.shift()
+  }
+
+  // Coalesce consecutive same-role messages so turns strictly alternate
+  const alternating: GeminiContent[] = []
+  for (const entry of cleaned) {
+    const previous = alternating[alternating.length - 1]
+    if (previous && previous.role === entry.role) {
+      previous.parts[0].text = `${previous.parts[0].text}\n\n${entry.text}`
+    } else {
+      alternating.push({ role: entry.role, parts: [{ text: entry.text }] })
+    }
+  }
+
+  return alternating
 }
 
-function extractReply(payload: GroqResponse) {
-  return payload.choices?.[0]?.message?.content?.trim() || ''
+function extractReply(payload: GeminiResponse) {
+  const parts = payload.candidates?.[0]?.content?.parts
+  if (!Array.isArray(parts)) return ''
+  return parts
+    .filter((part) => !part.thought)
+    .map((part) => part.text ?? '')
+    .join('')
+    .trim()
 }
 
-function prepareMessagesForMode(messages: GroqChatMessage[], responseMode: ResponseMode) {
+function prepareMessagesForMode(messages: GeminiContent[], responseMode: ResponseMode) {
   if (responseMode !== 'voice') {
     return messages
   }
 
-  const preparedMessages = messages.map((message) => ({ ...message }))
-  const latestUserMessageIndex = preparedMessages.findLastIndex((message) => message.role === 'user')
+  const prepared = messages.map((message) => ({
+    role: message.role,
+    parts: message.parts.map((part) => ({ ...part })),
+  }))
+  const latestUserIndex = prepared.findLastIndex((message) => message.role === 'user')
 
-  if (latestUserMessageIndex >= 0) {
-    preparedMessages[latestUserMessageIndex] = {
-      ...preparedMessages[latestUserMessageIndex],
-      content: [
-        'Answer this as a live phone call.',
-        'Use natural plain speech only.',
-        'Maximum 2 short sentences.',
-        'No Markdown. No headings. No bullets. No lists.',
-        '',
-        `User said: ${preparedMessages[latestUserMessageIndex].content}`,
-      ].join('\n'),
-    }
+  if (latestUserIndex >= 0) {
+    prepared[latestUserIndex].parts[0].text = [
+      'Answer this as a live phone call.',
+      'Use natural plain speech only.',
+      'Maximum 2 short sentences.',
+      'No Markdown. No headings. No bullets. No lists.',
+      '',
+      `User said: ${prepared[latestUserIndex].parts[0].text}`,
+    ].join('\n')
   }
 
-  return preparedMessages
+  return prepared
 }
 
 function buildSystemPrompt(responseMode: ResponseMode) {
@@ -121,14 +151,14 @@ Voice call mode:
 export async function createChatCompletion(
   messages: PublicChatMessage[] | undefined,
   apiKey: string | undefined,
-  model = defaultGroqModel,
+  model = defaultGeminiModel,
   responseMode: ResponseMode = 'text',
 ): Promise<ChatResult> {
   if (!apiKey) {
     return {
       status: 500,
       body: {
-        error: 'Groq is not configured yet. Add GROQ_API_KEY in your environment.',
+        error: 'Gemini is not configured yet. Add GEMINI_API_KEY in your environment.',
       },
     }
   }
@@ -142,44 +172,36 @@ export async function createChatCompletion(
     }
   }
 
-  const messagesForModel = prepareMessagesForMode(chatMessages, responseMode)
-  const groqResponse = await fetch(groqEndpoint, {
+  const resolvedModel = model.trim() || defaultGeminiModel
+  const endpoint = `${geminiApiBase}/${encodeURIComponent(resolvedModel)}:generateContent`
+  const contents = prepareMessagesForMode(chatMessages, responseMode)
+
+  const geminiResponse = await fetch(endpoint, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
     },
     body: JSON.stringify({
-      model,
-      messages: [
-        {
-          role: 'system',
-          content: buildSystemPrompt(responseMode),
-        },
-        ...messagesForModel,
-        ...(responseMode === 'voice'
-          ? [
-              {
-                role: 'system' as const,
-                content:
-                  'For this next spoken response only: answer in natural plain speech, maximum 2 short sentences, no Markdown, no list.',
-              },
-            ]
-          : []),
-      ],
-      temperature: 0.45,
-      top_p: 0.9,
-      max_completion_tokens: responseMode === 'voice' ? 90 : 700,
+      systemInstruction: {
+        parts: [{ text: buildSystemPrompt(responseMode) }],
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.45,
+        topP: 0.9,
+        maxOutputTokens: responseMode === 'voice' ? 250 : 1000,
+      },
     }),
   })
 
-  const payload = (await groqResponse.json().catch(() => ({}))) as GroqResponse
+  const payload = (await geminiResponse.json().catch(() => ({}))) as GeminiResponse
 
-  if (!groqResponse.ok) {
+  if (!geminiResponse.ok) {
     return {
-      status: groqResponse.status,
+      status: geminiResponse.status,
       body: {
-        error: payload.error?.message || 'Groq could not answer right now.',
+        error: payload.error?.message || 'Gemini could not answer right now.',
       },
     }
   }
@@ -189,12 +211,12 @@ export async function createChatCompletion(
   if (!reply) {
     return {
       status: 502,
-      body: { error: 'Groq returned an empty response.' },
+      body: { error: 'Gemini returned an empty response.' },
     }
   }
 
   return {
     status: 200,
-    body: { reply, model },
+    body: { reply, model: resolvedModel },
   }
 }

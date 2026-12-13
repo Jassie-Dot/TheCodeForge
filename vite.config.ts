@@ -36,9 +36,9 @@ async function sendFetchResponse(response: ServerResponse, upstreamResponse: Res
   response.end(Buffer.from(await upstreamResponse.arrayBuffer()))
 }
 
-function localGroqApi(apiKey: string | undefined, model: string | undefined): Plugin {
+function localGeminiApi(apiKey: string | undefined, model: string | undefined): Plugin {
   return {
-    name: 'local-groq-api',
+    name: 'local-gemini-api',
     configureServer(server) {
       server.middlewares.use('/api/chat', async (request, response) => {
         if (request.method !== 'POST') {
@@ -191,8 +191,8 @@ function localElevenLabsApi({
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const groqApiKey = env.GROQ_API_KEY
-  const groqModel = env.GROQ_MODEL
+  const geminiApiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY
+  const geminiModel = env.GEMINI_MODEL
   const elevenLabsApiKey = env.ELEVENLABS_API_KEY || env.ELEVEN_LABS_API_KEY
   const elevenLabsVoiceId = env.ELEVENLABS_VOICE_ID || defaultElevenLabsVoiceId
   const elevenLabsTtsModel = env.ELEVENLABS_TTS_MODEL || defaultElevenLabsTtsModel
@@ -201,7 +201,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      localGroqApi(groqApiKey, groqModel),
+      localGeminiApi(geminiApiKey, geminiModel),
       localAdminApi({
         uri: env.MONGODB_URI,
         username: env.CODEFORGERS_ADMIN_USERNAME,

@@ -1,4 +1,4 @@
-import { founders, services, works, type Founder, type Service, type Work } from '../data/codeforgers'
+import { defaultProjects, founders, services, works, type Founder, type Service, type Work } from '../data/codeforgers'
 import { contactEmail, contactPhones } from './contact'
 import { locationLabel } from '../data/codeforgers'
 
@@ -13,9 +13,12 @@ export type EditableSiteContent = {
 }
 
 export const defaultSiteContent: EditableSiteContent = {
-  services: services.map(({ icon: _icon, ...service }) => service),
+  services: services.map(({ icon, ...service }) => {
+    void icon
+    return service
+  }),
   founders,
   portfolios: works,
-  projects: [],
+  projects: defaultProjects,
   contact: { email: contactEmail, phones: contactPhones, location: locationLabel },
 }

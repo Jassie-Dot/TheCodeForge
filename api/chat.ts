@@ -33,8 +33,8 @@ export default async function handler(request: Request) {
 
   const result = await createChatCompletion(
     body.messages,
-    process.env.GROQ_API_KEY,
-    process.env.GROQ_MODEL,
+    process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY,
+    process.env.GEMINI_MODEL,
     body.responseMode === 'voice' ? 'voice' : 'text',
   )
 
