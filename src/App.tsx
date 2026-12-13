@@ -1,8 +1,11 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
   type FormEvent,
   type ReactNode,
@@ -18,200 +21,65 @@ import {
   type Transition,
 } from 'motion/react'
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUp,
+  ArrowUpRight,
   Check,
-  Code2,
   ExternalLink,
-  Globe2,
+  Layers,
   Mail,
   MapPin,
   Menu,
   Phone,
   Send,
-  Smartphone,
-  Sparkles,
   X,
-  Zap,
-  type LucideIcon,
 } from 'lucide-react'
 import { AiChatbot } from './components/ui/ai-chatbot'
+import { CodeForgersMark } from './components/ui/CodeForgersMark'
+import { SpotlightPanel } from './components/ui/SpotlightPanel'
+import {
+  floatingContacts,
+  founders,
+  instagramUrl,
+  jaskaranPortfolio,
+  locationLabel,
+  manijitPortfolio,
+  marqueeCapabilities,
+  navItems,
+  processSteps,
+  services,
+  works,
+  type Work,
+} from './data/codeforgers'
 import { contactEmail, contactPhones, submitContactForm } from './lib/contact'
 
-const BG_IMAGE_1 =
-  'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260609_195923_b0ba8ace-1d1d-4f2c-9a28-1ab84b330680.png&w=1280&q=85'
-const BG_IMAGE_2 =
-  'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260609_201152_bba90a12-bf12-459f-91f0-51f237dbaf3b.png&w=1280&q=85'
+const LazyObsidianWave3D = lazy(() =>
+  import('./components/three/ObsidianWave3D').then((m) => ({ default: m.ObsidianWave3D })),
+)
 
-const SPOTLIGHT_R = 260
-const TRANSPARENT_MASK = 'linear-gradient(transparent, transparent)'
-const jaskaranPortfolio = 'https://jaskaranveerportfolio.vercel.app/'
-const manijitPortfolio = 'https://manijitportfolio.vercel.app/'
-
-type NavItem = {
-  label: string
-  target: string
-}
-
-type Service = {
-  title: string
-  description: string
-  icon: LucideIcon
-}
-
-type Work = {
-  title: string
-  description: string
-  href: string
-  image: string
-  tags: string[]
-}
-
-type Founder = {
-  name: string
-  role: string
-  description: string
-  portfolio: string
-  image: string
-  imageClass: string
-}
-
-type FloatingContact = {
-  name: string
-  role: string
-  href: string
-  image: string
-  imageClass: string
-}
-
-const navItems: NavItem[] = [
-  { label: 'Services', target: 'services' },
-  { label: 'Work', target: 'portfolio' },
-  { label: 'Process', target: 'process' },
-  { label: 'Team', target: 'team' },
-  { label: 'Contact', target: 'contact' },
-]
-
-const services: Service[] = [
-  {
-    title: 'Web Development',
-    description:
-      'Custom websites, landing pages, and business platforms built for clarity and performance.',
-    icon: Code2,
-  },
-  {
-    title: 'Web Applications',
-    description:
-      'Dashboards, admin panels, SaaS interfaces, and internal tools with clean user flows.',
-    icon: Smartphone,
-  },
-  {
-    title: 'Digital Strategy',
-    description:
-      'Conversion-focused structure, content planning, SEO foundations, and launch direction.',
-    icon: Globe2,
-  },
-  {
-    title: 'Performance Optimization',
-    description:
-      'Lightning-fast experiences optimized for speed, mobile usability, SEO, and reliability.',
-    icon: Zap,
-  },
-]
-
-const works: Work[] = [
-  {
-    title: 'Jaskaranveer Portfolio',
-    description:
-      'A comprehensive showcase of technical expertise, featuring responsive web applications, modern interfaces, and scalable web solutions.',
-    href: jaskaranPortfolio,
-    image: '/jaskaran-portfolio-hero.png',
-    tags: ['Web Developer'],
-  },
-  {
-    title: 'Manijit Portfolio',
-    description:
-      'A comprehensive showcase of technical expertise, featuring responsive web applications, modern interfaces, and scalable web solutions.',
-    href: manijitPortfolio,
-    image: '/manijit-portfolio-hero.png',
-    tags: ['Web Developer'],
-  },
-]
-
-const founders: Founder[] = [
-  {
-    name: 'Jaskaranveer Singh',
-    role: 'Co-Founder & Web Developer',
-    description:
-      'Web developer focused on backend technologies, building premium web applications and scalable digital solutions.',
-    portfolio: jaskaranPortfolio,
-    image: '/jaskaran-cropped.jpg',
-    imageClass: 'object-[center_30%] scale-[1.35]',
-  },
-  {
-    name: 'Manijit Sau',
-    role: 'Co-Founder & Web Developer',
-    description:
-      'Web developer focused on frontend technologies, building premium web applications and scalable digital solutions.',
-    portfolio: manijitPortfolio,
-    image: '/manijit.jpg',
-    imageClass: 'object-[center_20%] scale-[1.45]',
-  },
-]
-
-const processSteps = [
-  {
-    title: 'Map the ground',
-    copy: 'We clarify goals, audience, required pages, and conversion moments before any visual work starts.',
-  },
-  {
-    title: 'Shape the interface',
-    copy: 'Layouts, content flow, and interaction states are designed around the work your visitors came to do.',
-  },
-  {
-    title: 'Forge the build',
-    copy: 'The site or web app is built with responsive React, clean components, and practical performance choices.',
-  },
-  {
-    title: 'Launch and tune',
-    copy: 'We check speed, mobile behavior, SEO basics, and handoff details so the product is ready to use.',
-  },
-]
-
-const floatingContacts: FloatingContact[] = [
-  {
-    name: 'Manijit Sau',
-    role: 'Web Developer',
-    href: 'https://wa.me/916280967201',
-    image: '/manijit.jpg',
-    imageClass: 'object-[center_20%] scale-[1.45]',
-  },
-  {
-    name: 'Jaskaranveer Singh',
-    role: 'Web Developer',
-    href: 'https://wa.me/919781010283',
-    image: '/jaskaran-cropped.jpg',
-    imageClass: 'object-[center_30%] scale-[1.35]',
-  },
-]
-
-const spring: Transition = { type: 'spring', stiffness: 260, damping: 32, mass: 0.82 }
-const floatSpring: Transition = { type: 'spring', stiffness: 420, damping: 34, mass: 0.62 }
-const pageEase = [0.16, 1, 0.3, 1] as const
-const revealStyle: CSSProperties = { willChange: 'opacity, transform' }
-const progressStyle: CSSProperties = { transformOrigin: '0% 50%' }
+const spring: Transition = { type: 'spring', stiffness: 220, damping: 28, mass: 0.9 }
+const floatSpring: Transition = { type: 'spring', stiffness: 380, damping: 32, mass: 0.65 }
+const revealStyle: CSSProperties = { willChange: 'opacity, transform, filter' }
 
 function App() {
   const { scrollYProgress } = useScroll()
-  const shouldReduceMotion = useReducedMotion()
+  const shouldReduceMotion = Boolean(useReducedMotion())
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState<string>('home')
   const [showScrollTop, setShowScrollTop] = useState(false)
+  const [selectedWork, setSelectedWork] = useState<Work | null>(null)
   const [submittedName, setSubmittedName] = useState('')
+  const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const scrollToSection = useCallback(
     (target: string) => {
       setMobileOpen(false)
+      if (target === 'home') {
+        window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' })
+        return
+      }
       document.getElementById(target)?.scrollIntoView({
         behavior: shouldReduceMotion ? 'auto' : 'smooth',
         block: 'start',
@@ -226,24 +94,34 @@ function App() {
   }, [shouldReduceMotion])
 
   useEffect(() => {
+    const sectionIds = ['home', ...navItems.map((item) => item.target)]
     const handleScroll = () => {
-      const shouldShow = window.scrollY > 560
-      setShowScrollTop((visible) => (visible === shouldShow ? visible : shouldShow))
+      const y = window.scrollY
+      setShowScrollTop((prev) => (prev === (y > 540) ? prev : y > 540))
+
+      const scrollMiddle = y + window.innerHeight * 0.35
+      let current = 'home'
+      for (const id of sectionIds) {
+        const el = document.getElementById(id)
+        if (el && el.offsetTop <= scrollMiddle) {
+          current = id
+        }
+      }
+      setActiveSection((prev) => (prev === current ? prev : current))
     }
 
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
-
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
   const handleContactSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setIsSubmitting(true)
+    setSubmitError('')
 
     const form = event.currentTarget
     const formData = new FormData(form)
-
     const name = String(formData.get('name') ?? '').trim()
 
     try {
@@ -251,142 +129,189 @@ function App() {
       setSubmittedName(name || 'there')
       form.reset()
     } catch (error) {
-      console.error('Error submitting form', error)
+      setSubmitError(
+        error instanceof Error ? error.message : 'Unable to send your brief right now. Please try again.',
+      )
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#020202] text-white">
+    <div className="relative min-h-screen overflow-x-clip bg-[#08090c] text-[#f5f5f7]">
       <SeoJsonLd />
+
+      {/* 4K GLSL Satin-Obsidian 3D Wave Horizon */}
+      <Suspense fallback={null}>
+        <LazyObsidianWave3D reducedMotion={shouldReduceMotion} />
+      </Suspense>
+
+      {/* Subtle Scroll Progress Line */}
       <motion.div
-        className="fixed left-0 top-0 z-50 h-1 w-full bg-[linear-gradient(90deg,#8f572a,#f2d39c,#c99355)] shadow-[0_0_24px_rgba(201,147,85,0.28)]"
-        style={{ ...progressStyle, scaleX: scrollYProgress }}
+        className="fixed left-0 top-0 z-50 h-[2px] w-full origin-left bg-[#f5f5f7]"
+        style={{ scaleX: scrollYProgress }}
         aria-hidden="true"
       />
 
       <Navigation
+        activeSection={activeSection}
         mobileOpen={mobileOpen}
         scrollToSection={scrollToSection}
         setMobileOpen={setMobileOpen}
         shouldReduceMotion={shouldReduceMotion}
       />
 
-      <Hero
-        scrollToSection={scrollToSection}
+      <main className="relative z-10">
+        <HeroSection
+          scrollToSection={scrollToSection}
+          shouldReduceMotion={shouldReduceMotion}
+        />
+
+        <MarqueeStrip />
+
+        <ServicesSection
+          scrollToSection={scrollToSection}
+          shouldReduceMotion={shouldReduceMotion}
+        />
+
+        <PortfolioSection
+          onInspectWork={setSelectedWork}
+          shouldReduceMotion={shouldReduceMotion}
+        />
+
+        <ProcessSection shouldReduceMotion={shouldReduceMotion} />
+
+        <TeamSection shouldReduceMotion={shouldReduceMotion} />
+
+        <ContactSection
+          isSubmitting={isSubmitting}
+          handleContactSubmit={handleContactSubmit}
+          submittedName={submittedName}
+          submitError={submitError}
+          onResetSuccess={() => setSubmittedName('')}
+          shouldReduceMotion={shouldReduceMotion}
+        />
+      </main>
+
+      <Footer scrollToSection={scrollToSection} shouldReduceMotion={shouldReduceMotion} />
+
+      <WorkModal
+        work={selectedWork}
+        onClose={() => setSelectedWork(null)}
         shouldReduceMotion={shouldReduceMotion}
       />
 
-      <Services shouldReduceMotion={shouldReduceMotion} />
-      <Portfolio shouldReduceMotion={shouldReduceMotion} />
-      <Process shouldReduceMotion={shouldReduceMotion} />
-      <Team shouldReduceMotion={shouldReduceMotion} />
-      <Contact
-        isSubmitting={isSubmitting}
-        handleContactSubmit={handleContactSubmit}
-        submittedName={submittedName}
-        shouldReduceMotion={shouldReduceMotion}
-      />
-      <Footer scrollToSection={scrollToSection} />
       <FloatingActions
         scrollToTop={scrollToTop}
         shouldReduceMotion={shouldReduceMotion}
         showScrollTop={showScrollTop}
       />
+
       <AiChatbot />
-    </main>
+    </div>
   )
 }
 
 function Navigation({
+  activeSection,
   mobileOpen,
   scrollToSection,
   setMobileOpen,
   shouldReduceMotion,
 }: {
+  activeSection: string
   mobileOpen: boolean
   scrollToSection: (target: string) => void
   setMobileOpen: (value: boolean) => void
-  shouldReduceMotion: boolean | null
+  shouldReduceMotion: boolean
 }) {
   return (
     <motion.header
-      className="fixed left-0 right-0 top-0 z-40 px-4 py-4 sm:px-6"
-      initial={shouldReduceMotion ? false : { opacity: 0, y: -14 }}
+      className="fixed inset-x-0 top-0 z-40 px-5 py-4 sm:px-8 lg:px-14"
+      initial={shouldReduceMotion ? false : { opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.8, ease: pageEase }}
+      transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       style={revealStyle}
     >
-      <nav className="mx-auto flex max-w-[1440px] items-center justify-between" aria-label="Main navigation">
+      <nav
+        className="mx-auto flex max-w-7xl items-center justify-between gap-4"
+        aria-label="Main navigation"
+      >
         <button
           type="button"
           onClick={() => scrollToSection('home')}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full border-0 bg-transparent text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2d39c]"
-          aria-label="The Code Forge home"
+          className="studio-nav-bar group inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full px-3.5 pr-4 text-left text-[#f5f5f7]"
+          aria-label="CodeForgers home"
         >
-          <CodeForgeMark />
-          <span className="font-playfair text-[1.55rem] italic text-white">The Code Forge</span>
+          <CodeForgersMark className="h-7 w-7 transition-transform duration-300 group-hover:scale-105" />
+          <span className="text-[15px] font-semibold tracking-tight">CodeForgers</span>
         </button>
 
-        <div className="glass-nav absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full px-2 py-2 md:flex">
-          {navItems.map((item) => (
-            <motion.button
-              key={item.target}
-              type="button"
-              onClick={() => scrollToSection(item.target)}
-              className="min-h-9 cursor-pointer rounded-full border-0 bg-transparent px-4 py-1.5 text-[0.84rem] font-semibold text-white/72 transition-colors hover:bg-white/12 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2d39c]"
-              whileHover={shouldReduceMotion ? undefined : { y: -1 }}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-              transition={floatSpring}
-            >
-              {item.label}
-            </motion.button>
-          ))}
+        <div className="studio-nav-bar hidden items-center gap-1 rounded-full p-1 md:flex">
+          {navItems.map((item) => {
+            const isActive = activeSection === item.target
+            return (
+              <button
+                key={item.target}
+                type="button"
+                onClick={() => scrollToSection(item.target)}
+                className={`relative min-h-9 cursor-pointer rounded-full border-0 px-4 py-1.5 text-[13px] font-medium transition-colors ${
+                  isActive ? 'text-[#08090c]' : 'text-[#9499a6] hover:text-[#f5f5f7]'
+                }`}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="studio-nav-pill"
+                    transition={shouldReduceMotion ? { duration: 0 } : floatSpring}
+                    className="absolute inset-0 -z-10 rounded-full bg-[#f5f5f7]"
+                  />
+                ) : null}
+                {item.label}
+              </button>
+            )
+          })}
         </div>
 
-        <motion.button
-          type="button"
-          onClick={() => scrollToSection('contact')}
-          className="premium-button hidden min-h-11 cursor-pointer rounded-full border-0 px-6 py-2.5 text-sm font-semibold transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2d39c] md:block"
-          whileHover={shouldReduceMotion ? undefined : { y: -1 }}
-          whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-          transition={floatSpring}
-        >
-          Start Project
-        </motion.button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => scrollToSection('contact')}
+            className="studio-btn-primary hidden min-h-11 cursor-pointer items-center gap-2 rounded-full border-0 px-5 text-[13px] font-semibold md:inline-flex"
+          >
+            Start a project
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
 
-        <motion.button
-          type="button"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="glass-nav grid h-11 w-11 cursor-pointer place-items-center rounded-full text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2d39c] md:hidden"
-          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={mobileOpen}
-          whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
-          transition={floatSpring}
-        >
-          {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-        </motion.button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="studio-nav-bar grid h-11 w-11 cursor-pointer place-items-center rounded-full text-[#f5f5f7] md:hidden"
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        </div>
       </nav>
 
       <AnimatePresence>
         {mobileOpen ? (
           <motion.div
-            className="premium-surface mt-4 grid gap-2 rounded-[8px] p-3 md:hidden"
+            className="studio-nav-bar mt-3 grid gap-1.5 rounded-2xl p-3 md:hidden"
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
             transition={shouldReduceMotion ? { duration: 0.01 } : spring}
-            style={revealStyle}
           >
             {navItems.map((item) => (
               <button
                 key={item.target}
                 type="button"
                 onClick={() => scrollToSection(item.target)}
-                className="min-h-11 cursor-pointer rounded-[8px] border border-white/10 bg-white/[0.055] px-4 text-left text-sm font-semibold text-white/85 transition-colors hover:border-[#f2d39c]/30 hover:bg-white/[0.085]"
+                className="flex min-h-11 cursor-pointer items-center justify-between rounded-xl px-4 text-left text-sm font-medium text-[#f5f5f7] transition-colors hover:bg-white/[0.06]"
               >
-                {item.label}
+                <span>{item.label}</span>
+                <ArrowRight className="h-4 w-4 text-[#9499a6]" aria-hidden="true" />
               </button>
             ))}
           </motion.div>
@@ -396,383 +321,862 @@ function Navigation({
   )
 }
 
-function Hero({
+function HeroSection({
   scrollToSection,
   shouldReduceMotion,
 }: {
   scrollToSection: (target: string) => void
-  shouldReduceMotion: boolean | null
+  shouldReduceMotion: boolean
 }) {
   const heroRef = useRef<HTMLElement | null>(null)
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
   })
-  const heroTextY = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : -82])
-  const heroTextOpacity = useTransform(scrollYProgress, [0, 0.72], [1, 0.18])
-  const heroScale = useTransform(scrollYProgress, [0, 1], [1, shouldReduceMotion ? 1 : 1.08])
-  const heroActionsY = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : 42])
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : -64])
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.72], [1, 0.15])
+  const contentScale = useTransform(scrollYProgress, [0, 1], [1, shouldReduceMotion ? 1 : 0.96])
 
   return (
     <section
       ref={heroRef}
       id="home"
-      className="relative grid min-h-[760px] w-full overflow-hidden bg-[#020202] px-5 pb-28 pt-32 sm:min-h-[720px] sm:px-8 lg:min-h-[92vh] lg:px-12"
-      style={{ minHeight: 'clamp(760px, 92dvh, 980px)' }}
+      className="relative flex min-h-[100svh] w-full flex-col justify-center px-6 pb-16 pt-32 sm:px-10 lg:px-16"
     >
       <motion.div
-        className="hero-zoom absolute inset-0 z-10 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${BG_IMAGE_1})` }}
-        aria-hidden="true"
-      />
-      <RevealLayer image={BG_IMAGE_2} />
-      <motion.div
-        className="pointer-events-none absolute inset-0 z-20"
-        style={{ scale: heroScale }}
-        aria-hidden="true"
+        style={{ y: contentY, opacity: contentOpacity, scale: contentScale }}
+        className="mx-auto flex w-full max-w-5xl flex-col items-center text-center"
       >
-        <div className="hero-grid h-full w-full" />
-      </motion.div>
-      <div className="hero-vignette absolute inset-0 z-30" aria-hidden="true" />
-      <div className="absolute inset-x-0 bottom-0 z-30 h-40 bg-gradient-to-t from-[#070604] to-transparent" aria-hidden="true" />
-
-      <div className="relative z-30 mx-auto grid h-full w-full max-w-[1440px] content-center gap-12 lg:gap-16">
-        <motion.div
-          className="grid justify-items-start gap-5 text-left sm:justify-items-center sm:text-center"
-          style={{ y: heroTextY, opacity: heroTextOpacity }}
+        <motion.p
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="font-mono-index inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-[#9499a6] backdrop-blur-md"
         >
-          <p
-            className="hero-anim hero-fade inline-flex rounded-full border border-white/14 bg-white/[0.07] px-4 py-2 text-[0.64rem] font-bold uppercase tracking-[0.18em] text-white/78 backdrop-blur-md sm:text-[0.68rem]"
-            style={{ animationDelay: '0.18s' }}
+          <span className="h-1.5 w-1.5 rounded-full bg-[#d96b38]" />
+          CodeForgers · Web Systems Studio
+        </motion.p>
+
+        <motion.h1
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 20, filter: 'blur(8px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          transition={{ duration: 0.75, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-7 text-[clamp(2.75rem,7.2vw,6.2rem)] font-bold leading-[0.98] tracking-[-0.04em] text-[#f5f5f7]"
+        >
+          Digital systems,{' '}
+          <span className="font-serif-editorial font-normal italic text-[#f5f5f7]">
+            forged
+          </span>{' '}
+          with precision.
+        </motion.h1>
+
+        <motion.p
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-6 max-w-2xl text-base leading-relaxed text-[#9499a6] sm:text-lg"
+        >
+          We design and engineer modern websites, web applications, e-commerce platforms, and interactive digital
+          experiences for startups, creators, and businesses.
+        </motion.p>
+
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-9 flex w-full flex-col items-center justify-center gap-3.5 sm:w-auto sm:flex-row"
+        >
+          <motion.button
+            type="button"
+            onClick={() => scrollToSection('contact')}
+            className="studio-btn-primary inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 px-8 text-sm font-semibold sm:w-auto"
+            whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+            transition={floatSpring}
           >
-            Selective Web Systems Studio
-          </p>
-          <h1 className="w-full lg:max-w-none text-white leading-[0.86]" aria-label="The Code Forge">
-            <span
-              className="hero-anim hero-reveal block font-playfair text-[clamp(3.35rem,13vw,8.75rem)] font-normal italic text-white drop-shadow-[0_18px_60px_rgba(0,0,0,0.58)] lg:whitespace-nowrap"
-              style={{ animationDelay: '0.25s', letterSpacing: 0 }}
-            >
-              The Code Forge
-            </span>
-          </h1>
-          <p
-            className="hero-anim hero-fade max-w-[39rem] text-sm leading-7 text-white/78 sm:text-base"
-            style={{ animationDelay: '0.58s' }}
+            Start a project
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </motion.button>
+
+          <motion.button
+            type="button"
+            onClick={() => scrollToSection('portfolio')}
+            className="studio-btn-ghost inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-8 text-sm font-semibold sm:w-auto"
+            whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+            transition={floatSpring}
           >
-            Strategy, interface design, and responsive React builds arranged into one clean launch path for
-            web apps, portfolios, and business platforms.
-          </p>
+            Explore work
+          </motion.button>
         </motion.div>
 
         <motion.div
-          className="hero-anim hero-fade flex flex-col items-center gap-8 justify-self-stretch sm:justify-self-center mt-4"
-          style={{ y: heroActionsY, animationDelay: '0.78s' }}
+          initial={shouldReduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.75, delay: 0.34 }}
+          className="mt-16 grid w-full max-w-3xl grid-cols-1 gap-6 border-t border-white/10 pt-8 text-left sm:grid-cols-3"
         >
-          <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row sm:gap-6">
-            <motion.button
-              type="button"
-              onClick={() => scrollToSection('contact')}
-              className="premium-button inline-flex min-h-[3.25rem] cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-8 py-3 text-sm font-bold transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2d39c]"
-              whileHover={shouldReduceMotion ? undefined : { scale: 1.025, y: -2 }}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-              transition={floatSpring}
-            >
-              Start Your Project
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </motion.button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('portfolio')}
-              className="ghost-button min-h-[3.25rem] cursor-pointer rounded-full px-8 py-3 text-sm font-semibold text-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2d39c]"
-            >
-              View Our Work
-            </button>
+          <div>
+            <p className="text-sm font-semibold text-[#f5f5f7]">Websites &amp; Platforms</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#9499a6]">
+              Custom sites, landing pages, and e-commerce builds.
+            </p>
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-white/50 sm:gap-6">
-            {['Web apps', 'Portfolios', 'Launch UX'].map((item, i) => (
-              <div key={item} className="flex items-center gap-4 sm:gap-6">
-                <span className="text-white/80">{item}</span>
-                {i !== 2 && <div className="h-1 w-1 rounded-full bg-white/20" />}
+          <div>
+            <p className="text-sm font-semibold text-[#f5f5f7]">Web Applications</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#9499a6]">
+              SaaS interfaces, dashboards, and internal tools.
+            </p>
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-[#f5f5f7]">Speed &amp; Strategy</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#9499a6]">
+              SEO foundations and remote-first India delivery.
+            </p>
+          </div>
+        </motion.div>
+
+        <button
+          type="button"
+          onClick={() => scrollToSection('services')}
+          aria-label="Scroll to services"
+          className="mt-12 inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent text-xs font-medium text-[#9499a6] transition-colors hover:text-[#f5f5f7]"
+        >
+          <span>Scroll to explore</span>
+          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </motion.div>
+    </section>
+  )
+}
+
+function MarqueeStrip() {
+  return (
+    <div className="relative z-10 overflow-hidden border-y border-white/10 bg-[#0b0c10]/90 py-3.5 backdrop-blur-md">
+      <div className="studio-marquee-track items-center gap-10">
+        {[0, 1].map((dup) => (
+          <div key={dup} className="flex items-center gap-10 pr-10">
+            {marqueeCapabilities.map((item) => (
+              <div key={`${dup}-${item}`} className="flex items-center gap-10">
+                <span className="font-mono-index text-xs font-medium uppercase tracking-[0.2em] text-[#9499a6]">
+                  {item}
+                </span>
+                <span className="h-1 w-1 rounded-full bg-[#d96b38]" />
               </div>
             ))}
           </div>
-        </motion.div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ServicesSection({
+  scrollToSection,
+  shouldReduceMotion,
+}: {
+  scrollToSection: (target: string) => void
+  shouldReduceMotion: boolean
+}) {
+  return (
+    <section id="services" className="relative px-6 py-24 sm:px-10 lg:px-16 lg:py-32">
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading
+          eyebrow="Our Services"
+          title="A build system for every digital layer."
+          copy="From brand websites and e-commerce builds to full-scale React applications and performance tuning."
+          shouldReduceMotion={shouldReduceMotion}
+        />
+
+        <div className="mt-14 grid gap-5 md:grid-cols-2">
+          {services.map((service, index) => {
+            const Icon = service.icon
+            return (
+              <Reveal key={service.title} delay={index * 0.06} shouldReduceMotion={shouldReduceMotion}>
+                <SpotlightPanel disabled={shouldReduceMotion} className="h-full p-7 sm:p-8">
+                  <div className="flex h-full flex-col justify-between gap-6">
+                    <div>
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="grid h-11 w-11 place-items-center rounded-xl border border-white/12 bg-white/[0.04] text-[#f5f5f7]">
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                        <span className="font-mono-index text-xs text-[#9499a6]">
+                          {service.index} · {service.category}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-6 text-2xl font-semibold tracking-tight text-[#f5f5f7]">
+                        {service.title}
+                      </h3>
+                      <p className="mt-3 text-sm leading-relaxed text-[#9499a6]">
+                        {service.description}
+                      </p>
+                      <p className="mt-3 text-xs leading-relaxed text-[#f5f5f7]/60">
+                        {service.deliverables}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
+                      <div className="flex flex-wrap gap-2">
+                        {service.capabilities.map((cap) => (
+                          <span
+                            key={cap}
+                            className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#f5f5f7]/75"
+                          >
+                            {cap}
+                          </span>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => scrollToSection('contact')}
+                        className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-xs font-semibold text-[#f5f5f7] transition-colors hover:text-[#d96b38]"
+                      >
+                        Inquire
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </SpotlightPanel>
+              </Reveal>
+            )
+          })}
+        </div>
       </div>
     </section>
   )
 }
 
-function Services({ shouldReduceMotion }: { shouldReduceMotion: boolean | null }) {
+function PortfolioSection({
+  onInspectWork,
+  shouldReduceMotion,
+}: {
+  onInspectWork: (work: Work) => void
+  shouldReduceMotion: boolean
+}) {
   return (
-    <section id="services" className="section-shell">
-      <SectionHeading
-        eyebrow="Our Services"
-        title="A build system for every digital layer."
-        shouldReduceMotion={shouldReduceMotion}
-      />
-      <div className="mx-auto grid w-full max-w-6xl gap-4 px-5 sm:grid-cols-2 xl:grid-cols-4">
-        {services.map((service, index) => {
-          const Icon = service.icon
-          return (
-            <Reveal key={service.title} delay={index * 0.06} shouldReduceMotion={shouldReduceMotion}>
-              <motion.article
-                className="premium-surface premium-interactive group relative grid min-h-[188px] grid-cols-[48px_1fr] gap-4 rounded-[8px] p-5 sm:min-h-[238px] sm:grid-cols-1 sm:p-6 xl:min-h-[278px]"
-                whileHover={shouldReduceMotion ? undefined : { y: -9, scale: 1.012 }}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
-                transition={spring}
-                style={revealStyle}
-              >
-                <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#f2d39c]/55 to-transparent" />
-                <div className="grid h-12 w-12 place-items-center rounded-full bg-[linear-gradient(135deg,#f2d39c,#c99355)] text-[#080604] shadow-lg shadow-[#c99355]/15">
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 className="text-[1.35rem] font-semibold leading-tight text-white sm:mt-8 sm:text-2xl">{service.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-white/66 sm:mt-4 sm:leading-7">{service.description}</p>
-                  <span className="mt-5 hidden text-xs font-bold uppercase tracking-[0.14em] text-[#f2d39c] opacity-80 transition-opacity duration-300 sm:block sm:opacity-0 sm:group-hover:opacity-100">
-                    Explore layer
-                  </span>
-                </div>
-              </motion.article>
+    <section
+      id="portfolio"
+      className="relative border-y border-white/10 bg-[#0b0c10]/70 px-6 py-24 backdrop-blur-sm sm:px-10 lg:px-16 lg:py-32"
+    >
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading
+          eyebrow="Featured Work"
+          title="Real showcases engineered for live production."
+          copy="Hover over a project frame to preview its motion choreography, or open the interactive inspection view."
+          shouldReduceMotion={shouldReduceMotion}
+        />
+
+        <div className="mt-14 grid gap-7 lg:grid-cols-2">
+          {works.map((work, index) => (
+            <Reveal key={work.id} delay={index * 0.08} shouldReduceMotion={shouldReduceMotion}>
+              <WorkFrame
+                work={work}
+                onInspect={() => onInspectWork(work)}
+                shouldReduceMotion={shouldReduceMotion}
+              />
             </Reveal>
-          )
-        })}
+          ))}
+        </div>
       </div>
     </section>
   )
 }
 
-function Portfolio({ shouldReduceMotion }: { shouldReduceMotion: boolean | null }) {
+function WorkFrame({
+  work,
+  onInspect,
+  shouldReduceMotion,
+}: {
+  work: Work
+  onInspect: () => void
+  shouldReduceMotion: boolean
+}) {
+  const frameRef = useRef<HTMLDivElement | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const [isHovering, setIsHovering] = useState(false)
+
+  const { scrollYProgress } = useScroll({
+    target: frameRef,
+    offset: ['start end', 'center 65%'],
+  })
+  const scrollRotateX = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : 5, 0])
+  const scrollScale = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 1 : 0.96, 1])
+
+  const handleEnter = () => {
+    setIsHovering(true)
+    if (!shouldReduceMotion && videoRef.current) {
+      void videoRef.current.play().catch(() => {})
+    }
+  }
+
+  const handleLeave = () => {
+    setIsHovering(false)
+    if (videoRef.current) {
+      videoRef.current.pause()
+    }
+  }
+
   return (
-    <section id="portfolio" className="section-shell">
-      <SectionHeading
-        eyebrow="Featured Work"
-        title="Real showcases, framed like live terrain."
-        shouldReduceMotion={shouldReduceMotion}
-      />
-      <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 lg:grid-cols-2">
-        {works.map((work, index) => (
-          <Reveal key={work.title} delay={index * 0.08} shouldReduceMotion={shouldReduceMotion}>
-            <motion.a
+    <motion.div
+      ref={frameRef}
+      style={{
+        perspective: 1400,
+        rotateX: scrollRotateX,
+        scale: scrollScale,
+        transformOrigin: 'center bottom',
+        willChange: 'transform',
+      }}
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+    >
+      <SpotlightPanel disabled={shouldReduceMotion} className="group flex h-full flex-col overflow-hidden">
+        {/* Minimal Browser Bar */}
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-white/20" />
+            <span className="h-2 w-2 rounded-full bg-white/20" />
+            <span className="h-2 w-2 rounded-full bg-white/20" />
+            <span className="font-mono-index ml-2 text-[11px] text-[#9499a6]">
+              {work.href.replace('https://', '').replace(/\/$/, '')}
+            </span>
+          </div>
+          <span className="font-mono-index text-[10px] uppercase tracking-[0.18em] text-[#9499a6]">
+            {isHovering ? 'Playing' : 'Hover preview'}
+          </span>
+        </div>
+
+        {/* Media Viewport */}
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#060709]">
+          <img
+            src={work.image}
+            alt={`${work.title} preview`}
+            loading="lazy"
+            className={`h-full w-full object-cover object-top transition-all duration-700 ${
+              isHovering && !shouldReduceMotion ? 'scale-[1.02] opacity-0' : 'opacity-95 group-hover:scale-[1.015]'
+            }`}
+          />
+          {!shouldReduceMotion ? (
+            <video
+              ref={videoRef}
+              src={work.video}
+              poster={work.image}
+              muted
+              loop
+              playsInline
+              preload="none"
+              className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
+                isHovering ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ) : null}
+        </div>
+
+        {/* Details */}
+        <div className="flex flex-1 flex-col justify-between gap-6 p-6 sm:p-7">
+          <div>
+            <p className="font-mono-index text-[11px] uppercase tracking-[0.2em] text-[#d96b38]">
+              {work.subtitle}
+            </p>
+            <h3 className="mt-2 text-2xl font-semibold tracking-tight text-[#f5f5f7]">
+              {work.title}
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#9499a6]">{work.description}</p>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {[...work.tags, ...work.stack].map((item) => (
+                <span
+                  key={item}
+                  className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#f5f5f7]/75"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
+            <button
+              type="button"
+              onClick={onInspect}
+              className="studio-btn-ghost inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold"
+            >
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              Inspect preview
+            </button>
+            <a
               href={work.href}
               target="_blank"
               rel="noreferrer"
-              className="premium-surface premium-interactive group grid overflow-hidden rounded-[8px] text-white no-underline lg:grid-cols-[minmax(0,1.08fr)_minmax(300px,0.92fr)]"
-              whileHover={shouldReduceMotion ? undefined : { y: -10, scale: 1.006 }}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
-              transition={spring}
-              style={revealStyle}
+              className="studio-btn-primary inline-flex min-h-10 items-center gap-2 rounded-full px-5 text-xs font-semibold no-underline"
             >
-              <div className="relative aspect-[1.35] overflow-hidden border-b border-white/10 bg-black sm:aspect-[1.7] lg:aspect-auto lg:min-h-[360px] lg:border-b-0 lg:border-r lg:border-white/10">
-                <img
-                  src={work.image}
-                  alt={`${work.title} preview`}
-                  className="h-full w-full object-contain opacity-95 transition duration-700 ease-out group-hover:scale-[1.018]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/24 via-transparent to-white/[0.03]" />
-              </div>
-              <div className="flex flex-col justify-between gap-5 p-5 sm:p-6">
-                <div>
-                  <div className="flex flex-wrap gap-2">
-                    {work.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-white/12 bg-white/[0.055] px-3 py-1 text-xs font-semibold text-white/70"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+              Visit live site
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </SpotlightPanel>
+    </motion.div>
+  )
+}
+
+function ProcessSection({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start 75%', 'end 55%'],
+  })
+  const lineScale = useTransform(scrollYProgress, [0, 1], [0, 1])
+
+  return (
+    <section ref={sectionRef} id="process" className="relative px-6 py-24 sm:px-10 lg:px-16 lg:py-32">
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading
+          eyebrow="Process"
+          title="From brief to launch, every step earns its place."
+          copy="A structured four-phase delivery path from initial discovery to production handoff."
+          shouldReduceMotion={shouldReduceMotion}
+        />
+
+        <div className="relative mt-16">
+          <div className="pointer-events-none absolute left-4 right-4 top-6 hidden h-[1px] bg-white/12 lg:block">
+            <motion.div
+              className="h-full origin-left bg-[#f5f5f7]"
+              style={{ scaleX: shouldReduceMotion ? 1 : lineScale }}
+            />
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {processSteps.map((step, index) => (
+              <Reveal key={step.step} delay={index * 0.08} shouldReduceMotion={shouldReduceMotion}>
+                <SpotlightPanel disabled={shouldReduceMotion} className="h-full p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-index inline-grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-xs font-medium text-[#f5f5f7]">
+                      {step.step}
+                    </span>
+                    <span className="font-mono-index text-[11px] uppercase tracking-[0.18em] text-[#9499a6]">
+                      {step.label}
+                    </span>
                   </div>
-                  <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#f2d39c]">Portfolio reference</p>
-                  <h3 className="mt-3 text-2xl font-semibold leading-tight sm:text-3xl">{work.title}</h3>
-                  <p className="mt-3 max-w-xl text-sm leading-7 text-white/66">{work.description}</p>
+                  <h3 className="mt-6 text-lg font-semibold tracking-tight text-[#f5f5f7]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#9499a6]">{step.copy}</p>
+                </SpotlightPanel>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function TeamSection({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
+  return (
+    <section
+      id="team"
+      className="relative border-y border-white/10 bg-[#0b0c10]/70 px-6 py-24 backdrop-blur-sm sm:px-10 lg:px-16 lg:py-32"
+    >
+      <div className="mx-auto max-w-6xl">
+        <SectionHeading
+          eyebrow="Meet Our Founders"
+          title="Two web builders, one shared forge."
+          copy="Co-Founders combining scalable backend architecture with clean frontend interfaces."
+          shouldReduceMotion={shouldReduceMotion}
+        />
+
+        <div className="mt-14 grid gap-7 md:grid-cols-2">
+          {founders.map((founder, index) => (
+            <Reveal key={founder.name} delay={index * 0.08} shouldReduceMotion={shouldReduceMotion}>
+              <SpotlightPanel disabled={shouldReduceMotion} className="group h-full p-7 sm:p-9">
+                <div className="flex h-full flex-col justify-between">
+                  <div>
+                    <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+                      <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-white/14 bg-[#08090c] sm:h-32 sm:w-32">
+                        <img
+                          src={founder.image}
+                          alt={founder.name}
+                          loading="lazy"
+                          className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${founder.imageClass}`}
+                        />
+                      </div>
+                      <div>
+                        <p className="font-mono-index text-[11px] uppercase tracking-[0.18em] text-[#d96b38]">
+                          {founder.role}
+                        </p>
+                        <h3 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#f5f5f7]">
+                          {founder.name}
+                        </h3>
+                        <p className="mt-1 text-xs font-medium text-[#9499a6]">{founder.specialty}</p>
+                      </div>
+                    </div>
+
+                    <p className="mt-6 text-sm leading-relaxed text-[#f5f5f7]/75">
+                      {founder.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
+                    <a
+                      href={founder.portfolio}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="studio-btn-primary inline-flex min-h-10 items-center gap-2 rounded-full px-5 text-xs font-semibold no-underline"
+                    >
+                      View portfolio
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                    <a
+                      href={founder.whatsapp}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="studio-btn-ghost inline-flex min-h-10 items-center gap-2 rounded-full px-5 text-xs font-semibold no-underline"
+                    >
+                      <WhatsAppIcon className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
+                      WhatsApp
+                    </a>
+                  </div>
                 </div>
-                <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-black shadow-xl shadow-black/25 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 sm:inline-flex">
-                  <ExternalLink className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-            </motion.a>
-          </Reveal>
-        ))}
+              </SpotlightPanel>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </section>
   )
 }
 
-function Process({ shouldReduceMotion }: { shouldReduceMotion: boolean | null }) {
-  return (
-    <section id="process" className="section-shell">
-      <SectionHeading
-        eyebrow="Process"
-        title="From brief to launch, every step earns its place."
-        shouldReduceMotion={shouldReduceMotion}
-      />
-      <div className="mx-auto grid w-full max-w-6xl gap-4 px-5 sm:grid-cols-2 lg:grid-cols-4">
-        {processSteps.map((step, index) => (
-          <Reveal key={step.title} delay={index * 0.07} shouldReduceMotion={shouldReduceMotion}>
-            <article className="premium-surface premium-interactive relative min-h-[210px] rounded-[8px] p-5 sm:min-h-[258px] sm:p-6">
-              <span className="font-playfair text-5xl italic text-[#f2d39c]/32 sm:text-6xl">{index + 1}</span>
-              <h3 className="mt-5 text-xl font-semibold text-white sm:mt-8">{step.title}</h3>
-              <p className="mt-3 text-sm leading-7 text-white/64 sm:mt-4">{step.copy}</p>
-              <div className="absolute bottom-0 left-0 h-px w-full bg-gradient-to-r from-transparent via-[#f2d39c]/65 to-transparent" />
-            </article>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function Team({ shouldReduceMotion }: { shouldReduceMotion: boolean | null }) {
-  return (
-    <section id="team" className="section-shell">
-      <SectionHeading
-        eyebrow="Meet Our Founders"
-        title="Two web builders, one shared forge."
-        shouldReduceMotion={shouldReduceMotion}
-      />
-      <div className="mx-auto grid w-full max-w-5xl gap-5 px-5 md:grid-cols-2">
-        {founders.map((founder, index) => (
-          <Reveal key={founder.name} delay={index * 0.08} shouldReduceMotion={shouldReduceMotion}>
-            <motion.article
-              className="premium-surface premium-interactive group grid gap-5 overflow-hidden rounded-[8px] p-5 text-left sm:grid-cols-[132px_1fr] sm:items-center sm:p-6 md:grid-cols-1 md:p-8 md:text-center"
-              whileHover={shouldReduceMotion ? undefined : { y: -9, scale: 1.008 }}
-              transition={spring}
-              style={revealStyle}
-            >
-              <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-full border-4 border-white/10 bg-black md:mx-auto md:h-48 md:w-48 lg:h-56 lg:w-56">
-                <img
-                  src={founder.image}
-                  alt={founder.name}
-                  className={`h-full w-full object-cover opacity-92 transition duration-700 ease-out group-hover:scale-[1.03] ${founder.imageClass}`}
-                />
-              </div>
-              <div className="flex flex-col items-start md:mt-8 md:items-center">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f2d39c]">{founder.role}</p>
-                <h3 className="mt-3 text-2xl font-semibold leading-tight text-white sm:text-3xl lg:text-4xl">{founder.name}</h3>
-                <p className="mt-3 text-sm leading-7 text-white/66 md:mt-4">{founder.description}</p>
-                <a
-                  href={founder.portfolio}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ghost-button mt-6 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white no-underline transition-colors"
-                >
-                  View portfolio
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
-            </motion.article>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function Contact({
+function ContactSection({
   isSubmitting,
   handleContactSubmit,
   submittedName,
+  submitError,
+  onResetSuccess,
   shouldReduceMotion,
 }: {
   isSubmitting: boolean
   handleContactSubmit: (event: FormEvent<HTMLFormElement>) => void
   submittedName: string
-  shouldReduceMotion: boolean | null
+  submitError: string
+  onResetSuccess: () => void
+  shouldReduceMotion: boolean
 }) {
   return (
-    <section id="contact" className="section-shell pb-32">
-      <SectionHeading
-        eyebrow="Let's Work Together"
-        title="Send a project brief into the forge."
-        shouldReduceMotion={shouldReduceMotion}
-      />
-      <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 lg:grid-cols-[0.85fr_1.15fr]">
-        <Reveal shouldReduceMotion={shouldReduceMotion}>
-          <div className="grid gap-4">
-            <ContactRow icon={Mail} title="Email">
-              <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-            </ContactRow>
-            <ContactRow icon={Phone} title="Phone">
-              <a href="tel:+919781010283">{contactPhones[0]}</a>
-              <a href="tel:+916280962201">{contactPhones[1]}</a>
-            </ContactRow>
-            <ContactRow icon={MapPin} title="Location">
-              <span>India, remote-first delivery</span>
-            </ContactRow>
-            <div className="premium-surface rounded-[8px] p-5 text-sm leading-7 text-white/66">
-              <div className="mb-3 inline-flex items-center gap-2 text-white">
-                <Sparkles className="h-4 w-4 text-[#f2d39c]" aria-hidden="true" />
-                What happens next
-              </div>
-              <p>
-                Your message will be sent securely and directly to our team. We'll receive it instantly and reply to you as fast as possible.
-              </p>
-            </div>
-          </div>
-        </Reveal>
+    <section id="contact" className="relative px-6 pb-28 pt-24 sm:px-10 lg:px-16 lg:pt-32">
+      <div className="mx-auto max-w-6xl">
+        <SectionHeading
+          eyebrow="Let's Work Together"
+          title="Send a project brief into the forge."
+          copy="Share what you are building and our team will reply directly as fast as possible."
+          shouldReduceMotion={shouldReduceMotion}
+        />
 
-        <Reveal delay={0.08} shouldReduceMotion={shouldReduceMotion}>
-          <AnimatePresence mode="wait">
-            {submittedName ? (
-              <motion.div
-                key="sent"
-                className="premium-surface grid min-h-[520px] content-center rounded-[8px] p-6"
-                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
-                animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
-                transition={shouldReduceMotion ? { duration: 0.01 } : spring}
-                style={revealStyle}
-              >
-                <div className="grid h-14 w-14 place-items-center rounded-full bg-[linear-gradient(135deg,#f2d39c,#c99355)] text-[#080604]">
-                  <Check className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <h3 className="mt-8 text-4xl font-semibold text-white">Thank you, {submittedName}.</h3>
-                <p className="mt-5 max-w-xl text-sm leading-7 text-white/66">
-                  Your project brief has been successfully sent to our team. We will review it and get back to you as fast as possible.
+        <div className="mt-14 grid gap-8 lg:grid-cols-[0.88fr_1.12fr]">
+          <Reveal shouldReduceMotion={shouldReduceMotion}>
+            <div className="grid gap-4">
+              <ContactRow icon={Mail} title="Email">
+                <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+              </ContactRow>
+              <ContactRow icon={Phone} title="Phone">
+                <a href="tel:+919781010283">{contactPhones[0]}</a>
+                <a href="tel:+916280962201">{contactPhones[1]}</a>
+              </ContactRow>
+              <ContactRow icon={MapPin} title="Location">
+                <span>{locationLabel}</span>
+              </ContactRow>
+              <ContactRow icon={InstagramIcon} title="Instagram">
+                <a href={instagramUrl} target="_blank" rel="noreferrer">
+                  @_.codeforge._
+                </a>
+              </ContactRow>
+
+              <SpotlightPanel disabled={shouldReduceMotion} className="p-5">
+                <p className="text-sm font-semibold text-[#f5f5f7]">What happens next</p>
+                <p className="mt-2 text-sm leading-relaxed text-[#9499a6]">
+                  Your message will be sent securely and directly to our team. We&apos;ll receive it instantly and reply
+                  to you as fast as possible.
                 </p>
-              </motion.div>
-            ) : (
-              <motion.form
-                key="form"
-                onSubmit={handleContactSubmit}
-                className="premium-surface grid gap-4 rounded-[8px] p-5 sm:p-6"
-                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
-                animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
-                transition={shouldReduceMotion ? { duration: 0.01 } : spring}
-                style={revealStyle}
-              >
-                <Field label="Name" name="name" autoComplete="name" required />
-                <Field label="Email" name="email" type="email" autoComplete="email" required />
-                <Field label="Phone Number" name="phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" />
-                <label className="grid gap-2 text-sm font-semibold text-white/85">
-                  Message
-                  <textarea
-                    name="message"
-                    rows={6}
-                    className="min-h-40 resize-y rounded-[8px] border border-white/12 bg-black/55 px-4 py-3 text-white outline-none transition-colors placeholder:text-white/35 focus:border-[#f2d39c]/70"
-                    placeholder="Tell us about your project..."
-                    required
-                  />
-                </label>
-                <motion.button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="premium-button inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-7 text-sm font-bold disabled:opacity-70 disabled:cursor-not-allowed"
-                  whileHover={shouldReduceMotion || isSubmitting ? undefined : { scale: 1.015 }}
-                  whileTap={shouldReduceMotion || isSubmitting ? undefined : { scale: 0.96 }}
-                  transition={floatSpring}
+              </SpotlightPanel>
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.08} shouldReduceMotion={shouldReduceMotion}>
+            <AnimatePresence mode="wait">
+              {submittedName ? (
+                <motion.div
+                  key="sent"
+                  className="studio-surface grid min-h-[500px] content-center rounded-2xl p-8"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                  transition={shouldReduceMotion ? { duration: 0.01 } : spring}
                 >
-                  {isSubmitting ? 'Sending...' : 'Send Message'}
-                  {!isSubmitting && <Send className="h-4 w-4" aria-hidden="true" />}
-                </motion.button>
-              </motion.form>
-            )}
-          </AnimatePresence>
-        </Reveal>
+                  <div className="grid h-12 w-12 place-items-center rounded-full bg-[#f5f5f7] text-[#08090c]">
+                    <Check className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-6 text-3xl font-semibold tracking-tight text-[#f5f5f7]">
+                    Thank you, {submittedName}.
+                  </h3>
+                  <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#9499a6] sm:text-base">
+                    Your project brief has been successfully sent to the CodeForgers team. We will review it and get
+                    back to you as fast as possible.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onResetSuccess}
+                    className="studio-btn-ghost mt-7 w-fit cursor-pointer rounded-full px-6 py-2.5 text-xs font-semibold"
+                  >
+                    Send another brief
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.form
+                  key="form"
+                  onSubmit={handleContactSubmit}
+                  className="studio-surface grid gap-4 rounded-2xl p-6 sm:p-8"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                  transition={shouldReduceMotion ? { duration: 0.01 } : spring}
+                >
+                  <Field label="Name" name="name" autoComplete="name" required />
+                  <Field label="Email" name="email" type="email" autoComplete="email" required />
+                  <Field
+                    label="Phone Number"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="+91 98765 43210"
+                  />
+                  <label className="grid gap-2 text-sm font-medium text-[#f5f5f7]">
+                    Message
+                    <textarea
+                      name="message"
+                      rows={5}
+                      className="min-h-36 resize-y rounded-xl border border-white/12 bg-[#0a0b0f] px-4 py-3 text-sm text-[#f5f5f7] outline-none transition-colors placeholder:text-[#9499a6]/55 focus:border-white/45"
+                      placeholder="Tell us about your project..."
+                      required
+                    />
+                  </label>
+
+                  {submitError ? (
+                    <p className="rounded-xl border border-[#d96b38]/40 bg-[#d96b38]/12 px-4 py-2.5 text-xs text-[#f6a884]">
+                      {submitError}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="studio-btn-primary mt-1 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-65"
+                  >
+                    {isSubmitting ? 'Sending...' : 'Send Message'}
+                    {!isSubmitting ? <Send className="h-4 w-4" aria-hidden="true" /> : null}
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </Reveal>
+        </div>
       </div>
     </section>
+  )
+}
+
+function WorkModal({
+  work,
+  onClose,
+  shouldReduceMotion,
+}: {
+  work: Work | null
+  onClose: () => void
+  shouldReduceMotion: boolean
+}) {
+  useEffect(() => {
+    if (!work) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [work, onClose])
+
+  return (
+    <AnimatePresence>
+      {work ? (
+        <motion.div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="work-modal-title"
+        >
+          <motion.div
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 16, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 16, filter: 'blur(6px)' }}
+            transition={shouldReduceMotion ? { duration: 0.01 } : spring}
+            onClick={(event) => event.stopPropagation()}
+            className="studio-surface relative grid w-full max-w-5xl overflow-hidden rounded-2xl lg:grid-cols-[1.15fr_0.85fr]"
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close showcase preview"
+              className="absolute right-4 top-4 z-20 grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-white/15 bg-[#08090c]/85 text-[#f5f5f7] hover:border-white/40"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <div className="relative aspect-[16/10] bg-black lg:aspect-auto lg:min-h-[380px]">
+              {shouldReduceMotion ? (
+                <img src={work.image} alt={work.title} className="h-full w-full object-cover object-top" />
+              ) : (
+                <video
+                  src={work.video}
+                  poster={work.image}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="h-full w-full object-cover object-top"
+                />
+              )}
+            </div>
+
+            <div className="flex flex-col justify-between gap-6 p-6 sm:p-8">
+              <div>
+                <p className="font-mono-index text-[11px] uppercase tracking-[0.2em] text-[#d96b38]">
+                  {work.subtitle}
+                </p>
+                <h3 id="work-modal-title" className="mt-2.5 text-3xl font-semibold tracking-tight text-[#f5f5f7]">
+                  {work.title}
+                </h3>
+                <p className="mt-4 text-sm leading-relaxed text-[#9499a6]">{work.description}</p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {[...work.tags, ...work.stack].map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#f5f5f7]/80"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <a
+                href={work.href}
+                target="_blank"
+                rel="noreferrer"
+                className="studio-btn-primary inline-flex min-h-11 w-fit items-center gap-2 rounded-full px-6 text-sm font-semibold no-underline"
+              >
+                Visit live website
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  )
+}
+
+function Footer({
+  scrollToSection,
+  shouldReduceMotion,
+}: {
+  scrollToSection: (target: string) => void
+  shouldReduceMotion: boolean
+}) {
+  const footerRef = useRef<HTMLElement | null>(null)
+  const { scrollYProgress } = useScroll({
+    target: footerRef,
+    offset: ['start end', 'end end'],
+  })
+  const giantY = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : 28, 0])
+
+  return (
+    <footer
+      ref={footerRef}
+      className="relative z-10 overflow-hidden border-t border-white/10 bg-[#08090c] px-6 py-16 sm:px-10 lg:px-16"
+    >
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
+          <div>
+            <button
+              type="button"
+              onClick={() => scrollToSection('home')}
+              className="inline-flex cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-[#f5f5f7]"
+            >
+              <CodeForgersMark className="h-7 w-7" />
+              <span className="text-xl font-semibold tracking-tight">CodeForgers</span>
+            </button>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-[#9499a6]">
+              Modern websites, web applications, e-commerce solutions, and digital experiences for startups, creators
+              and businesses.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {navItems.map((item) => (
+              <button
+                key={item.target}
+                type="button"
+                onClick={() => scrollToSection(item.target)}
+                className="studio-btn-ghost cursor-pointer rounded-full px-4 py-2 text-xs font-medium"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-8 text-xs text-[#9499a6] sm:flex-row sm:items-center sm:justify-between">
+          <p className="font-mono-index uppercase tracking-widest">
+            CodeForgers &copy; 2026 — India, remote-first delivery
+          </p>
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href={jaskaranPortfolio}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#f5f5f7]/75 no-underline transition-colors hover:text-[#f5f5f7]"
+            >
+              Jaskaranveer Singh
+            </a>
+            <a
+              href={manijitPortfolio}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#f5f5f7]/75 no-underline transition-colors hover:text-[#f5f5f7]"
+            >
+              Manijit Sau
+            </a>
+            <a
+              href={instagramUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#f5f5f7]/75 no-underline transition-colors hover:text-[#f5f5f7]"
+            >
+              Instagram (@_.codeforge._)
+            </a>
+          </div>
+        </div>
+
+        <motion.p
+          style={{ y: giantY }}
+          className="pointer-events-none mt-10 select-none text-center text-[clamp(3.2rem,14vw,11rem)] font-bold leading-none tracking-[-0.04em] text-white/[0.03]"
+          aria-hidden="true"
+        >
+          CodeForgers
+        </motion.p>
+      </div>
+    </footer>
   )
 }
 
@@ -785,17 +1189,19 @@ function SectionHeading({
   eyebrow: string
   title: string
   copy?: string
-  shouldReduceMotion: boolean | null
+  shouldReduceMotion: boolean
 }) {
   return (
     <Reveal shouldReduceMotion={shouldReduceMotion}>
-      <div className="mx-auto mb-10 max-w-4xl px-5 text-left sm:mb-14 sm:text-center">
-        <p className="section-eyebrow justify-start sm:justify-center">{eyebrow}</p>
-        <h2 className="mt-4 font-playfair text-[clamp(2.8rem,9vw,4.8rem)] font-normal italic leading-[0.94] text-white sm:mt-5">
+      <div className="max-w-3xl">
+        <p className="font-mono-index text-xs uppercase tracking-[0.22em] text-[#d96b38]">
+          {eyebrow}
+        </p>
+        <h2 className="mt-3 text-[clamp(2rem,4.2vw,3.25rem)] font-bold leading-[1.06] tracking-[-0.03em] text-[#f5f5f7]">
           {title}
         </h2>
         {copy ? (
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-white/68 sm:text-base">{copy}</p>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#9499a6] sm:text-base">{copy}</p>
         ) : null}
       </div>
     </Reveal>
@@ -809,13 +1215,17 @@ function Reveal({
 }: {
   children: ReactNode
   delay?: number
-  shouldReduceMotion: boolean | null
+  shouldReduceMotion: boolean
 }) {
   return (
     <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
+      initial={
+        shouldReduceMotion
+          ? false
+          : { opacity: 0, y: 22, filter: 'blur(6px)' }
+      }
+      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      viewport={{ once: true, amount: 0.16 }}
       transition={shouldReduceMotion ? { duration: 0 } : { ...spring, delay }}
       style={revealStyle}
     >
@@ -830,17 +1240,17 @@ function ContactRow({
   title,
 }: {
   children: ReactNode
-  icon: LucideIcon
+  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
   title: string
 }) {
   return (
-    <div className="premium-surface grid grid-cols-[48px_1fr] gap-4 rounded-[8px] p-5">
-      <div className="grid h-12 w-12 place-items-center rounded-full bg-[linear-gradient(135deg,#f2d39c,#c99355)] text-[#080604]">
-        <Icon className="h-5 w-5" aria-hidden="true" />
+    <div className="studio-surface grid grid-cols-[44px_1fr] items-start gap-4 rounded-2xl p-4 sm:p-5">
+      <div className="grid h-11 w-11 place-items-center rounded-xl border border-white/12 bg-white/[0.04] text-[#f5f5f7]">
+        <Icon className="h-4 w-4" aria-hidden="true" />
       </div>
       <div>
-        <h3 className="text-lg font-semibold text-white">{title}</h3>
-        <div className="mt-2 grid gap-1 text-sm text-white/66 [&_a]:text-white/78 [&_a]:no-underline [&_a:hover]:text-white">
+        <h3 className="text-sm font-semibold text-[#f5f5f7]">{title}</h3>
+        <div className="mt-1 grid gap-1 text-sm text-[#9499a6] [&_a]:text-[#f5f5f7] [&_a]:no-underline [&_a:hover]:text-[#d96b38]">
           {children}
         </div>
       </div>
@@ -864,7 +1274,7 @@ function Field({
   type?: string
 }) {
   return (
-    <label className="grid gap-2 text-sm font-semibold text-white/85">
+    <label className="grid gap-2 text-sm font-medium text-[#f5f5f7]">
       {label}
       <input
         name={name}
@@ -872,7 +1282,7 @@ function Field({
         autoComplete={autoComplete}
         placeholder={placeholder ?? (label === 'Name' ? 'Your name' : 'your@email.com')}
         required={required}
-        className="min-h-12 rounded-[8px] border border-white/12 bg-black/55 px-4 text-white outline-none transition-colors placeholder:text-white/35 focus:border-[#f2d39c]/70"
+        className="min-h-12 rounded-xl border border-white/12 bg-[#0a0b0f] px-4 text-sm text-[#f5f5f7] outline-none transition-colors placeholder:text-[#9499a6]/55 focus:border-white/45"
       />
     </label>
   )
@@ -884,25 +1294,24 @@ function FloatingActions({
   showScrollTop,
 }: {
   scrollToTop: () => void
-  shouldReduceMotion: boolean | null
+  shouldReduceMotion: boolean
   showScrollTop: boolean
 }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5">
       <AnimatePresence>
         {open ? (
           <motion.div
-            className="premium-surface w-[292px] rounded-[8px]"
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
+            className="studio-nav-bar w-[290px] overflow-hidden rounded-2xl"
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.96 }}
             transition={shouldReduceMotion ? { duration: 0.01 } : spring}
-            style={revealStyle}
           >
-            <div className="border-b border-white/10 px-4 py-3 text-xs font-bold uppercase tracking-[0.16em] text-white/50">
-              WhatsApp options
+            <div className="font-mono-index border-b border-white/10 px-4 py-3 text-[11px] uppercase tracking-[0.18em] text-[#9499a6]">
+              WhatsApp Co-Founders
             </div>
             {floatingContacts.map((contact) => (
               <a
@@ -910,39 +1319,42 @@ function FloatingActions({
                 href={contact.href}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-3 border-b border-white/8 px-4 py-3 text-white no-underline transition-colors last:border-b-0 hover:bg-white/[0.065]"
+                className="flex items-center gap-3 border-b border-white/8 px-4 py-3 text-[#f5f5f7] no-underline transition-colors last:border-b-0 hover:bg-white/[0.05]"
               >
-                <span className="h-11 w-11 overflow-hidden rounded-full bg-white/10">
-                  <img src={contact.image} alt={contact.name} className={`h-full w-full object-cover ${contact.imageClass}`} />
+                <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/12 bg-[#08090c]">
+                  <img
+                    src={contact.image}
+                    alt={contact.name}
+                    className={`h-full w-full object-cover ${contact.imageClass}`}
+                  />
                 </span>
                 <span className="grid">
                   <span className="text-sm font-semibold">{contact.name}</span>
-                  <span className="text-xs text-white/50">{contact.role}</span>
+                  <span className="text-xs text-[#9499a6]">{contact.role}</span>
                 </span>
               </a>
             ))}
           </motion.div>
         ) : null}
       </AnimatePresence>
+
       <AnimatePresence>
         {showScrollTop ? (
-          <ScrollTopButton
-            onClick={scrollToTop}
-            shouldReduceMotion={shouldReduceMotion}
-          />
+          <ScrollTopButton onClick={scrollToTop} shouldReduceMotion={shouldReduceMotion} />
         ) : null}
       </AnimatePresence>
+
       <motion.button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="whatsapp-action inline-flex h-14 min-w-14 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-4 text-sm font-black"
-        aria-label="WhatsApp The Code Forge"
+        className="studio-btn-primary inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-4 text-xs font-semibold"
+        aria-label="WhatsApp CodeForgers"
         aria-expanded={open}
-        whileHover={shouldReduceMotion ? undefined : { y: -3, scale: 1.04 }}
-        whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+        whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+        whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
         transition={floatSpring}
       >
-        {open ? <X className="h-6 w-6" aria-hidden="true" /> : <WhatsAppIcon className="h-6 w-6" aria-hidden="true" />}
+        {open ? <X className="h-4 w-4" aria-hidden="true" /> : <WhatsAppIcon className="h-4 w-4 text-[#16a34a]" aria-hidden="true" />}
         <span className="hidden sm:inline">{open ? 'Close' : 'WhatsApp'}</span>
       </motion.button>
     </div>
@@ -954,185 +1366,60 @@ function ScrollTopButton({
   shouldReduceMotion,
 }: {
   onClick: () => void
-  shouldReduceMotion: boolean | null
+  shouldReduceMotion: boolean
 }) {
   const iconRef = useRef<HTMLSpanElement | null>(null)
 
   useEffect(() => {
-    if (shouldReduceMotion || !iconRef.current) {
-      return
-    }
-
+    if (shouldReduceMotion || !iconRef.current) return
     const animation = animate(iconRef.current, {
-      rotate: [-18, 0],
-      scale: [0.86, 1],
-      duration: 520,
+      rotate: [-16, 0],
+      scale: [0.88, 1],
+      duration: 420,
       ease: 'outCubic',
     })
-
     return () => {
       animation.revert()
     }
   }, [shouldReduceMotion])
 
   return (
-    <motion.a
-      href="#home"
+    <motion.button
+      type="button"
       onClick={onClick}
-      className="glass-nav grid h-12 w-12 cursor-pointer place-items-center rounded-full text-white"
+      className="studio-nav-bar grid h-11 w-11 cursor-pointer place-items-center rounded-full text-[#f5f5f7]"
       aria-label="Scroll to top"
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.88 }}
-      animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.9 }}
-      whileHover={shouldReduceMotion ? undefined : { y: -3 }}
+      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.92 }}
+      whileHover={shouldReduceMotion ? undefined : { y: -2 }}
       whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
       transition={floatSpring}
-      style={revealStyle}
     >
       <span ref={iconRef} className="pointer-events-none grid place-items-center">
-        <ArrowUp className="h-5 w-5" aria-hidden="true" />
+        <ArrowUp className="h-4 w-4" aria-hidden="true" />
       </span>
-    </motion.a>
+    </motion.button>
   )
 }
 
-function Footer({ scrollToSection }: { scrollToSection: (target: string) => void }) {
+function InstagramIcon(props: SVGProps<SVGSVGElement>) {
   return (
-    <footer className="border-t border-white/10 bg-[#020202] px-5 py-10">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 text-sm text-white/56 sm:flex-row sm:items-center sm:justify-between">
-        <button
-          type="button"
-          onClick={() => scrollToSection('home')}
-          className="inline-flex w-fit cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-white"
-        >
-          <CodeForgeMark />
-          <span className="font-playfair text-2xl italic">The Code Forge</span>
-        </button>
-        <p>Modern websites, web applications, and digital experiences for startups, creators and businesses.</p>
-      </div>
-    </footer>
-  )
-}
-
-function RevealLayer({ image }: { image: string }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const revealRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const reveal = revealRef.current
-    const context = canvas?.getContext('2d')
-
-    if (!canvas || !context || !reveal) {
-      return
-    }
-
-    const mouse = { x: -999, y: -999 }
-    const smooth = { x: -999, y: -999 }
-    let rafId: number | null = null
-
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
-    }
-
-    const drawMask = (x: number, y: number) => {
-      context.clearRect(0, 0, canvas.width, canvas.height)
-
-      const gradient = context.createRadialGradient(x, y, 0, x, y, SPOTLIGHT_R)
-      gradient.addColorStop(0, 'rgba(255,255,255,1)')
-      gradient.addColorStop(0.4, 'rgba(255,255,255,1)')
-      gradient.addColorStop(0.6, 'rgba(255,255,255,0.75)')
-      gradient.addColorStop(0.75, 'rgba(255,255,255,0.4)')
-      gradient.addColorStop(0.88, 'rgba(255,255,255,0.12)')
-      gradient.addColorStop(1, 'rgba(255,255,255,0)')
-
-      context.fillStyle = gradient
-      context.beginPath()
-      context.arc(x, y, SPOTLIGHT_R, 0, Math.PI * 2)
-      context.fill()
-
-      const maskImage = `url(${canvas.toDataURL()})`
-      reveal.style.maskImage = maskImage
-      reveal.style.webkitMaskImage = maskImage
-    }
-
-    const tick = () => {
-      smooth.x += (mouse.x - smooth.x) * 0.1
-      smooth.y += (mouse.y - smooth.y) * 0.1
-      drawMask(smooth.x, smooth.y)
-
-      if (Math.abs(mouse.x - smooth.x) > 0.5 || Math.abs(mouse.y - smooth.y) > 0.5) {
-        rafId = window.requestAnimationFrame(tick)
-      } else {
-        smooth.x = mouse.x
-        smooth.y = mouse.y
-        drawMask(smooth.x, smooth.y)
-        rafId = null
-      }
-    }
-
-    const startLoop = () => {
-      if (rafId === null) {
-        rafId = window.requestAnimationFrame(tick)
-      }
-    }
-
-    const handlePointerMove = (event: PointerEvent) => {
-      mouse.x = event.clientX
-      mouse.y = event.clientY
-
-      if (smooth.x < -900 || smooth.y < -900) {
-        smooth.x = mouse.x
-        smooth.y = mouse.y
-        drawMask(smooth.x, smooth.y)
-      }
-
-      startLoop()
-    }
-
-    resizeCanvas()
-    window.addEventListener('resize', resizeCanvas)
-    window.addEventListener('pointermove', handlePointerMove)
-
-    return () => {
-      window.removeEventListener('resize', resizeCanvas)
-      window.removeEventListener('pointermove', handlePointerMove)
-
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId)
-      }
-    }
-  }, [])
-
-  return (
-    <>
-      <canvas
-        ref={canvasRef}
-        className="pointer-events-none absolute inset-0"
-        style={{ display: 'none' }}
-        aria-hidden="true"
-      />
-      <div
-        ref={revealRef}
-        className="pointer-events-none absolute inset-0 z-30 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url(${image})`,
-          maskImage: TRANSPARENT_MASK,
-          WebkitMaskImage: TRANSPARENT_MASK,
-          maskSize: '100% 100%',
-          WebkitMaskSize: '100% 100%',
-        }}
-        aria-hidden="true"
-      />
-    </>
-  )
-}
-
-function CodeForgeMark() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 256 256" fill="#ffffff" aria-hidden="true">
-      <path d="M 256 256 L 128 256 L 0 128 L 128 128 Z M 256 128 L 128 128 L 0 0 L 128 0 Z" />
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
     </svg>
   )
 }
@@ -1160,13 +1447,14 @@ function SeoJsonLd() {
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'ProfessionalService',
-    name: 'The Code Forge',
+    name: 'CodeForgers',
+    alternateName: 'The Code Forge',
     description:
-      'The Code Forge builds modern websites, web applications, e-commerce solutions and digital experiences for startups, creators and businesses.',
+      'CodeForgers designs and engineers modern websites, web applications, e-commerce solutions and digital experiences for startups, creators and businesses.',
     email: contactEmail,
     telephone: ['+919781010283', '+916280962201'],
     founder: founders.map((founder) => ({ '@type': 'Person', name: founder.name })),
-    sameAs: [jaskaranPortfolio, manijitPortfolio, 'https://www.instagram.com/_.codeforge._/'],
+    sameAs: [jaskaranPortfolio, manijitPortfolio, instagramUrl],
     serviceType: services.map((service) => service.title),
   }
 

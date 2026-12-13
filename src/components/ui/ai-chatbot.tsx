@@ -62,16 +62,16 @@ const voiceNoSpeechResetMs = 14000
 const quickActions: QuickAction[] = [
   {
     label: 'Services',
-    prompt: 'Tell me what The Code Forge can build for my business.',
+    prompt: 'Tell me what CodeForgers can build for my business.',
   },
   {
     label: 'Book',
-    prompt: 'I want to book an appointment with The Code Forge.',
+    prompt: 'I want to book an appointment with CodeForgers.',
     mode: 'appointment',
   },
   {
     label: 'Email',
-    prompt: 'I want to send an email brief to The Code Forge.',
+    prompt: 'I want to send an email brief to CodeForgers.',
     mode: 'email',
   },
 ]
@@ -212,7 +212,7 @@ function detectFounderConnectIntent(text: string) {
 }
 
 function openFounderWhatsApp(contact: FounderWhatsAppContact) {
-  const message = encodeURIComponent('Hi, I want to connect directly with The Code Forge co-founder.')
+  const message = encodeURIComponent('Hi, I want to connect directly with a CodeForgers co-founder.')
   const separator = contact.whatsappUrl.includes('?') ? '&' : '?'
   const url = `${contact.whatsappUrl}${separator}text=${message}`
   const openedWindow = window.open(url, '_blank', 'noopener,noreferrer')
@@ -451,8 +451,8 @@ function buildMissingDetailsReply(mode: Exclude<RequestMode, null>, fields: Requ
 
 function buildRequestSuccessReply(mode: Exclude<RequestMode, null>) {
   return mode === 'appointment'
-    ? "Done. Your appointment request has been sent directly to The Code Forge team, and they'll reply with confirmation."
-    : "Done. Your email brief has been sent directly to The Code Forge team, and they'll reply as soon as possible."
+    ? "Done. Your appointment request has been sent directly to the CodeForgers team, and they'll reply with confirmation."
+    : "Done. Your email brief has been sent directly to the CodeForgers team, and they'll reply as soon as possible."
 }
 
 async function requestAiReply(messages: ChatMessage[], responseMode: ResponseMode = 'text') {
@@ -534,7 +534,7 @@ function MessageText({ content, role }: { content: string; role: ChatRole }) {
           return (
             <ol
               key={`ordered-${index}`}
-              className={`grid list-decimal gap-2 pl-5 leading-6 ${isUser ? 'marker:text-[#080604]/70' : 'marker:text-[#f2d39c]'}`}
+              className={`grid list-decimal gap-2 pl-5 leading-6 ${isUser ? 'marker:text-[#08090c]/70' : 'marker:text-[#d96b38]'}`}
             >
               {block.items.map((item, itemIndex) => (
                 <li key={`${item}-${itemIndex}`}>{renderInlineMarkdown(item, isUser)}</li>
@@ -547,7 +547,7 @@ function MessageText({ content, role }: { content: string; role: ChatRole }) {
           return (
             <ul
               key={`unordered-${index}`}
-              className={`grid list-disc gap-2 pl-5 leading-6 ${isUser ? 'marker:text-[#080604]/70' : 'marker:text-[#f2d39c]'}`}
+              className={`grid list-disc gap-2 pl-5 leading-6 ${isUser ? 'marker:text-[#08090c]/70' : 'marker:text-[#d96b38]'}`}
             >
               {block.items.map((item, itemIndex) => (
                 <li key={`${item}-${itemIndex}`}>{renderInlineMarkdown(item, isUser)}</li>
@@ -558,7 +558,7 @@ function MessageText({ content, role }: { content: string; role: ChatRole }) {
 
         if (block.type === 'heading') {
           return (
-            <p key={`heading-${index}`} className={`text-sm font-bold leading-6 ${isUser ? 'text-[#080604]' : 'text-white'}`}>
+            <p key={`heading-${index}`} className={`text-sm font-bold leading-6 ${isUser ? 'text-[#08090c]' : 'text-[#f5f5f7]'}`}>
               {renderInlineMarkdown(block.text, isUser)}
             </p>
           )
@@ -665,7 +665,7 @@ function renderInlineMarkdown(text: string, darkText = false): ReactNode[] {
   parts.forEach((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       nodes.push(
-        <strong key={`${part}-${index}`} className={`font-bold ${darkText ? 'text-[#080604]' : 'text-white'}`}>
+        <strong key={`${part}-${index}`} className={`font-bold ${darkText ? 'text-[#08090c]' : 'text-[#f5f5f7]'}`}>
           {part.slice(2, -2)}
         </strong>,
       )
@@ -676,7 +676,7 @@ function renderInlineMarkdown(text: string, darkText = false): ReactNode[] {
       nodes.push(
         <code
           key={`${part}-${index}`}
-          className={`rounded px-1 py-0.5 text-[0.92em] ${darkText ? 'bg-black/10 text-[#080604]' : 'bg-black/40 text-[#f2d39c]'}`}
+          className={`rounded px-1 py-0.5 text-[0.92em] ${darkText ? 'bg-black/10 text-[#08090c]' : 'bg-white/10 text-[#f5f5f7]'}`}
         >
           {part.slice(1, -1)}
         </code>,
@@ -709,7 +709,7 @@ function buildAiQualifiedBrief({
       : 'Review the brief, identify the likely service fit, and reply with next questions or a recommended start plan.'
 
   return [
-    `AI-qualified ${mode === 'appointment' ? 'appointment request' : 'email brief'} from The Code Forge chatbot`,
+    `AI-qualified ${mode === 'appointment' ? 'appointment request' : 'email brief'} from CodeForgers chatbot`,
     '',
     `Visitor name: ${requestForm.name}`,
     `Visitor email: ${requestForm.email}`,
@@ -733,7 +733,7 @@ function ThinkingDots() {
       {[0, 1, 2].map((dot) => (
         <motion.span
           key={dot}
-          className="h-1.5 w-1.5 rounded-full bg-[#f2d39c]"
+          className="h-1.5 w-1.5 rounded-full bg-[#f5f5f7]"
           animate={{ opacity: [0.28, 1, 0.28], y: [0, -2, 0] }}
           transition={{ duration: 0.9, repeat: Infinity, delay: dot * 0.12 }}
         />
@@ -774,7 +774,7 @@ export function AiChatbot() {
       id: 'welcome',
       role: 'assistant',
       content:
-        "Hi, I'm The Code Forge assistant. Ask about services, pricing direction, process, portfolio work, or book a project appointment.",
+        "Hi, I'm the CodeForgers AI assistant. Ask about services, pricing direction, process, portfolio work, or book a project appointment.",
     },
   ])
 
@@ -1081,7 +1081,7 @@ export function AiChatbot() {
     formData.append('preferred_time', form.preferredTime || 'Not provided')
     formData.append('message', qualifiedBrief)
     formData.append('request_type', mode)
-    formData.append('source', 'The Code Forge AI chatbot')
+    formData.append('source', 'CodeForgers AI chatbot')
     formData.append('visitor_brief', form.details)
     formData.append('ai_qualified_summary', qualifiedBrief)
 
@@ -1241,7 +1241,7 @@ export function AiChatbot() {
         {
           id: createMessageId(),
           role: 'assistant',
-          content: `${message} You can still use the appointment or email panel here, and the message will go straight to The Code Forge team.`,
+          content: `${message} You can still use the appointment or email panel here, and the message will go straight to the CodeForgers team.`,
         },
       ])
 
@@ -1421,28 +1421,28 @@ export function AiChatbot() {
       <AnimatePresence>
         {open ? (
           <motion.section
-            className="premium-surface absolute bottom-[9.25rem] left-0 flex max-h-[calc(100dvh-2.5rem)] flex-col overflow-hidden rounded-[8px]"
+            className="studio-nav-bar absolute bottom-[7.5rem] left-0 flex max-h-[calc(100dvh-2.5rem)] flex-col overflow-hidden rounded-2xl text-[#f5f5f7]"
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.96 }}
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.96 }}
             transition={shouldReduceMotion ? { duration: 0.01 } : panelSpring}
             style={{ ...motionStyle, ...panelDimensions }}
-            aria-label="The Code Forge AI assistant"
+            aria-label="CodeForgers AI assistant"
           >
             <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#f2d39c,#c99355)] text-[#080604]">
-                  <Bot className="h-5 w-5" aria-hidden="true" />
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f5f5f7] text-[#08090c]">
+                  <Bot className="h-4.5 w-4.5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-white">The Code Forge AI</p>
-                  <p className="truncate text-xs text-white/52">Details, booking, and email requests</p>
+                  <p className="truncate text-sm font-semibold text-[#f5f5f7]">CodeForgers AI</p>
+                  <p className="truncate text-xs text-[#9499a6]">Details, booking, and email requests</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-white/10 bg-white/[0.055] text-white transition-colors hover:bg-white/[0.09]"
+                className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-white/12 bg-white/[0.04] text-[#f5f5f7] transition-colors hover:bg-white/[0.08]"
                 aria-label="Close AI assistant"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -1466,10 +1466,10 @@ export function AiChatbot() {
                     style={motionStyle}
                   >
                     <div
-                      className={`max-w-[86%] rounded-[8px] px-4 py-3 text-sm ${
+                      className={`max-w-[86%] rounded-2xl px-4 py-3 text-sm ${
                         message.role === 'user'
-                          ? 'bg-[linear-gradient(135deg,#f2d39c,#c99355)] text-[#080604]'
-                          : 'border border-white/10 bg-white/[0.065] text-white/82'
+                          ? 'bg-[#f5f5f7] text-[#08090c]'
+                          : 'border border-white/10 bg-white/[0.05] text-[#f5f5f7]'
                       }`}
                     >
                       <MessageText content={message.content} role={message.role} />
@@ -1486,7 +1486,7 @@ export function AiChatbot() {
                     transition={shouldReduceMotion ? { duration: 0.01 } : panelSpring}
                     style={motionStyle}
                   >
-                    <div className="rounded-[8px] border border-white/10 bg-white/[0.065] px-4 py-3">
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3">
                       <ThinkingDots />
                     </div>
                   </motion.div>
@@ -1507,7 +1507,7 @@ export function AiChatbot() {
 
                       void sendMessage(action.prompt)
                     }}
-                    className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-white/[0.055] px-3 text-xs font-bold text-white/74 transition-colors hover:border-[#f2d39c]/34 hover:text-white"
+                    className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-medium text-[#f5f5f7]/85 transition-colors hover:border-white/30 hover:text-white"
                     whileHover={shouldReduceMotion ? undefined : { y: -1 }}
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                     transition={buttonSpring}
@@ -1524,16 +1524,16 @@ export function AiChatbot() {
                 ))}
               </div>
 
-              <div className="mb-3 rounded-[8px] border border-white/10 bg-black/28 px-3 py-3">
+              <div className="mb-3 rounded-xl border border-white/10 bg-[#0a0b0f] px-3 py-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span
                       className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
                         voiceStatus === 'recording'
-                          ? 'bg-red-400/16 text-red-100 ring-1 ring-red-300/35'
+                          ? 'bg-[#d96b38]/20 text-[#f6a884] ring-1 ring-[#d96b38]/40'
                           : voiceStatus === 'speaking'
-                            ? 'bg-[#f2d39c]/16 text-[#f2d39c] ring-1 ring-[#f2d39c]/32'
-                            : 'bg-white/[0.065] text-white/70 ring-1 ring-white/10'
+                            ? 'bg-[#f5f5f7] text-[#08090c]'
+                            : 'bg-white/[0.06] text-[#f5f5f7]'
                       }`}
                     >
                       {voiceStatus === 'speaking' ? (
@@ -1543,10 +1543,10 @@ export function AiChatbot() {
                       )}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-white">{callActive ? 'Voice call' : 'Talk to AI'}</p>
+                      <p className="truncate text-xs font-semibold text-[#f5f5f7]">{callActive ? 'Voice call' : 'Talk to AI'}</p>
                       <p
                         className={`truncate text-[0.72rem] leading-5 ${
-                          voiceStatus === 'error' || voiceError ? 'text-red-200' : 'text-white/52'
+                          voiceStatus === 'error' || voiceError ? 'text-[#f6a884]' : 'text-[#9499a6]'
                         }`}
                         title={voiceCaption}
                       >
@@ -1566,8 +1566,8 @@ export function AiChatbot() {
                         void startVoiceCall()
                       }}
                       disabled={callButtonDisabled}
-                      className={`inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
-                        callActive ? 'border border-red-300/20 bg-red-400/14 text-red-100' : 'premium-button'
+                      className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+                        callActive ? 'bg-[#d96b38] text-white' : 'studio-btn-primary'
                       }`}
                       aria-label={callButtonLabel}
                       whileHover={shouldReduceMotion || callButtonDisabled ? undefined : { y: -1, scale: 1.02 }}
@@ -1598,13 +1598,13 @@ export function AiChatbot() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-bold text-white">{requestTitle}</p>
-                        <p className="mt-1 text-xs leading-5 text-white/52">{requestIntro}</p>
+                        <p className="text-sm font-semibold text-[#f5f5f7]">{requestTitle}</p>
+                        <p className="mt-1 text-xs leading-5 text-[#9499a6]">{requestIntro}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setRequestMode(null)}
-                        className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full border border-white/10 bg-white/[0.045] text-white/70"
+                        className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border border-white/12 bg-white/[0.04] text-[#9499a6]"
                         aria-label="Close request form"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1618,7 +1618,7 @@ export function AiChatbot() {
                         placeholder="Name"
                         autoComplete="name"
                         required
-                        className="min-h-11 rounded-[8px] border border-white/12 bg-black/55 px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#f2d39c]/70"
+                        className="min-h-10 rounded-xl border border-white/12 bg-[#0a0b0f] px-3 text-sm text-[#f5f5f7] outline-none placeholder:text-[#9499a6]/55 focus:border-white/45"
                       />
                       <input
                         value={requestForm.email}
@@ -1627,7 +1627,7 @@ export function AiChatbot() {
                         placeholder="Email"
                         autoComplete="email"
                         required
-                        className="min-h-11 rounded-[8px] border border-white/12 bg-black/55 px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#f2d39c]/70"
+                        className="min-h-10 rounded-xl border border-white/12 bg-[#0a0b0f] px-3 text-sm text-[#f5f5f7] outline-none placeholder:text-[#9499a6]/55 focus:border-white/45"
                       />
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
@@ -1637,14 +1637,14 @@ export function AiChatbot() {
                         type="tel"
                         placeholder="Phone"
                         autoComplete="tel"
-                        className="min-h-11 rounded-[8px] border border-white/12 bg-black/55 px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#f2d39c]/70"
+                        className="min-h-10 rounded-xl border border-white/12 bg-[#0a0b0f] px-3 text-sm text-[#f5f5f7] outline-none placeholder:text-[#9499a6]/55 focus:border-white/45"
                       />
                       <input
                         value={requestForm.preferredTime}
                         onChange={updateRequestField('preferredTime')}
                         placeholder={requestMode === 'appointment' ? 'Preferred time' : 'Timeline'}
                         required={requestMode === 'appointment'}
-                        className="min-h-11 rounded-[8px] border border-white/12 bg-black/55 px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#f2d39c]/70"
+                        className="min-h-10 rounded-xl border border-white/12 bg-[#0a0b0f] px-3 text-sm text-[#f5f5f7] outline-none placeholder:text-[#9499a6]/55 focus:border-white/45"
                       />
                     </div>
                     <textarea
@@ -1653,17 +1653,17 @@ export function AiChatbot() {
                       rows={3}
                       placeholder={requestMode === 'appointment' ? 'Project and meeting notes' : 'Email brief'}
                       required
-                      className="min-h-24 resize-y rounded-[8px] border border-white/12 bg-black/55 px-3 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#f2d39c]/70"
+                      className="min-h-24 resize-y rounded-xl border border-white/12 bg-[#0a0b0f] px-3 py-3 text-sm text-[#f5f5f7] outline-none placeholder:text-[#9499a6]/55 focus:border-white/45"
                     />
                     {requestStatus === 'error' ? (
-                      <p className="text-xs leading-5 text-red-200">
+                      <p className="text-xs leading-5 text-[#f6a884]">
                         The request could not be sent. Please check your connection and try again.
                       </p>
                     ) : null}
                     <motion.button
                       type="submit"
                       disabled={requestStatus === 'sending'}
-                      className="premium-button inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-70"
+                      className="studio-btn-primary inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-70"
                       whileHover={shouldReduceMotion || requestStatus === 'sending' ? undefined : { scale: 1.012 }}
                       whileTap={shouldReduceMotion || requestStatus === 'sending' ? undefined : { scale: 0.96 }}
                       transition={buttonSpring}
@@ -1692,13 +1692,13 @@ export function AiChatbot() {
                   }}
                   rows={1}
                   placeholder="Ask anything..."
-                  className="min-h-12 flex-1 resize-none rounded-[8px] border border-white/12 bg-black/55 px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#f2d39c]/70"
+                  className="min-h-11 flex-1 resize-none rounded-xl border border-white/12 bg-[#0a0b0f] px-4 py-2.5 text-sm text-[#f5f5f7] outline-none placeholder:text-[#9499a6]/55 focus:border-white/45"
                   aria-label="Ask the AI assistant"
                 />
                 <motion.button
                   type="submit"
                   disabled={!canSendMessage}
-                  className="premium-button grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full border-0 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="studio-btn-primary grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 disabled:cursor-not-allowed disabled:opacity-50"
                   aria-label="Send message"
                   whileHover={shouldReduceMotion || !canSendMessage ? undefined : { y: -1, scale: 1.035 }}
                   whileTap={shouldReduceMotion || !canSendMessage ? undefined : { scale: 0.94 }}
@@ -1712,7 +1712,7 @@ export function AiChatbot() {
         ) : null}
       </AnimatePresence>
 
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col items-start gap-2.5">
         <motion.button
           type="button"
           onClick={() => {
@@ -1724,23 +1724,23 @@ export function AiChatbot() {
             void startVoiceCall()
           }}
           disabled={callButtonDisabled}
-          className={`inline-flex h-14 min-w-14 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 md:gap-3 md:pr-5 ${
-            callActive ? 'border border-red-300/20 bg-red-400/14 text-red-100 shadow-[0_18px_45px_rgba(248,113,113,0.18)]' : 'premium-button'
+          className={`inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 md:gap-2.5 md:pr-5 ${
+            callActive ? 'bg-[#d96b38] text-white shadow-lg' : 'studio-nav-bar text-[#f5f5f7]'
           }`}
           aria-label={callButtonLabel}
           aria-pressed={callActive}
-          whileHover={shouldReduceMotion || callButtonDisabled ? undefined : { y: -3, scale: 1.025 }}
-          whileTap={shouldReduceMotion || callButtonDisabled ? undefined : { scale: 0.94 }}
+          whileHover={shouldReduceMotion || callButtonDisabled ? undefined : { y: -2 }}
+          whileTap={shouldReduceMotion || callButtonDisabled ? undefined : { scale: 0.95 }}
           transition={buttonSpring}
         >
           {callActive ? (
             voiceStatus === 'speaking' ? (
-              <Volume2 className="h-5 w-5" aria-hidden="true" />
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <PhoneOff className="h-5 w-5" aria-hidden="true" />
+              <PhoneOff className="h-4 w-4" aria-hidden="true" />
             )
           ) : (
-            <PhoneCall className="h-5 w-5" aria-hidden="true" />
+            <PhoneCall className="h-4 w-4" aria-hidden="true" />
           )}
           <span className="md:hidden">{callActive ? 'End' : 'Call'}</span>
           <span className="hidden md:inline">{callButtonLabel}</span>
@@ -1749,14 +1749,14 @@ export function AiChatbot() {
         <motion.button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          className="premium-button inline-flex h-14 min-w-14 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-4 text-sm font-bold md:gap-3 md:pr-5"
+          className="studio-btn-primary inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 px-4 text-xs font-semibold md:gap-2.5 md:pr-5"
           aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
           aria-expanded={open}
-          whileHover={shouldReduceMotion ? undefined : { y: -3, scale: 1.025 }}
-          whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
           transition={buttonSpring}
         >
-          {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Bot className="h-5 w-5" aria-hidden="true" />}
+          {open ? <X className="h-4 w-4" aria-hidden="true" /> : <Bot className="h-4 w-4" aria-hidden="true" />}
           <span className="md:hidden">{open ? 'Close' : 'AI'}</span>
           <span className="hidden md:inline">{open ? 'Close AI' : 'Ask AI'}</span>
         </motion.button>
