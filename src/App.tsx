@@ -8,6 +8,7 @@ import {
   type ComponentType,
   type CSSProperties,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type SVGProps,
 } from 'react'
@@ -32,10 +33,12 @@ import {
   MapPin,
   Menu,
   Phone,
+  ShieldCheck,
   Send,
   X,
 } from 'lucide-react'
 import { AiChatbot } from './components/ui/ai-chatbot'
+import { AdminSection } from './components/ui/AdminSection'
 import { CodeForgersMark } from './components/ui/CodeForgersMark'
 import { SpotlightPanel } from './components/ui/SpotlightPanel'
 import {
@@ -43,16 +46,15 @@ import {
   founders,
   instagramUrl,
   jaskaranPortfolio,
-  locationLabel,
   manijitPortfolio,
   marqueeCapabilities,
   navItems,
   processSteps,
   services,
-  works,
   type Work,
 } from './data/codeforgers'
-import { contactEmail, contactPhones, submitContactForm } from './lib/contact'
+import { contactEmail, submitContactForm } from './lib/contact'
+import { defaultSiteContent, type EditableService, type EditableSiteContent } from './lib/site-content'
 
 const LazyObsidianWave3D = lazy(() =>
   import('./components/three/ObsidianWave3D').then((m) => ({ default: m.ObsidianWave3D })),
@@ -61,58 +63,73 @@ const LazyObsidianWave3D = lazy(() =>
 const spring: Transition = { type: 'spring', stiffness: 220, damping: 28, mass: 0.9 }
 const floatSpring: Transition = { type: 'spring', stiffness: 380, damping: 32, mass: 0.65 }
 const revealStyle: CSSProperties = { willChange: 'opacity, transform, filter' }
+const siteTabs = [{ label: 'Home', target: 'home' }, ...navItems, { label: 'Admin', target: 'admin' }]
+
+function getTabFromLocation() {
+  const target = window.location.hash.slice(1)
+  return siteTabs.some((tab) => tab.target === target) ? target : 'home'
+}
 
 function App() {
   const { scrollYProgress } = useScroll()
   const shouldReduceMotion = Boolean(useReducedMotion())
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState<string>('home')
+  const [activeSection, setActiveSection] = useState<string>(getTabFromLocation)
+  const [siteContent, setSiteContent] = useState<EditableSiteContent>(defaultSiteContent)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [selectedWork, setSelectedWork] = useState<Work | null>(null)
   const [submittedName, setSubmittedName] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  useEffect(() => {
+    fetch('/api/site-content')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: EditableSiteContent | null) => data && setSiteContent(data))
+      .catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    // Prevent the browser from applying a hash anchor under the fixed header on direct links.
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [])
+
   const scrollToSection = useCallback(
     (target: string) => {
-      setMobileOpen(false)
-      if (target === 'home') {
-        window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' })
-        return
+      const nextTab = siteTabs.some((tab) => tab.target === target) ? target : 'home'
+      setActiveSection(nextTab)
+      const nextHash = nextTab === 'home' ? '' : `#${nextTab}`
+      const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`
+      if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
+        window.history.pushState(null, '', nextUrl)
       }
-      document.getElementById(target)?.scrollIntoView({
-        behavior: shouldReduceMotion ? 'auto' : 'smooth',
-        block: 'start',
-      })
+      window.scrollTo({ top: 0, behavior: 'auto' })
     },
-    [shouldReduceMotion],
+    [],
   )
 
   const scrollToTop = useCallback(() => {
-    setMobileOpen(false)
     window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' })
   }, [shouldReduceMotion])
 
   useEffect(() => {
-    const sectionIds = ['home', ...navItems.map((item) => item.target)]
     const handleScroll = () => {
       const y = window.scrollY
       setShowScrollTop((prev) => (prev === (y > 540) ? prev : y > 540))
-
-      const scrollMiddle = y + window.innerHeight * 0.35
-      let current = 'home'
-      for (const id of sectionIds) {
-        const el = document.getElementById(id)
-        if (el && el.offsetTop <= scrollMiddle) {
-          current = id
-        }
-      }
-      setActiveSection((prev) => (prev === current ? prev : current))
     }
 
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  useEffect(() => {
+    const handleHistoryNavigation = () => setActiveSection(getTabFromLocation())
+    window.addEventListener('popstate', handleHistoryNavigation)
+    window.addEventListener('hashchange', handleHistoryNavigation)
+    return () => {
+      window.removeEventListener('popstate', handleHistoryNavigation)
+      window.removeEventListener('hashchange', handleHistoryNavigation)
+    }
   }, [])
 
   const handleContactSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -155,45 +172,91 @@ function App() {
 
       <Navigation
         activeSection={activeSection}
-        mobileOpen={mobileOpen}
         scrollToSection={scrollToSection}
-        setMobileOpen={setMobileOpen}
         shouldReduceMotion={shouldReduceMotion}
       />
 
       <main className="relative z-10">
-        <HeroSection
-          scrollToSection={scrollToSection}
-          shouldReduceMotion={shouldReduceMotion}
-        />
+        <motion.div
+          key={activeSection}
+          id={`section-panel-${activeSection}`}
+          role="tabpanel"
+          aria-labelledby={`section-tab-${activeSection}`}
+          tabIndex={-1}
+          className={`min-h-[calc(100svh-1rem)] ${activeSection === 'home' ? '' : 'pt-12 lg:pt-0'}`}
+          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={shouldReduceMotion ? { duration: 0.01 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {activeSection === 'home' ? (
+            <>
+              <HeroSection
+                scrollToSection={scrollToSection}
+                shouldReduceMotion={shouldReduceMotion}
+              />
+              <MarqueeStrip />
+            </>
+          ) : null}
 
-        <MarqueeStrip />
+          {activeSection === 'services' ? (
+            <ServicesSection
+              scrollToSection={scrollToSection}
+              shouldReduceMotion={shouldReduceMotion}
+              serviceItems={siteContent.services}
+            />
+          ) : null}
 
-        <ServicesSection
-          scrollToSection={scrollToSection}
-          shouldReduceMotion={shouldReduceMotion}
-        />
+          {activeSection === 'portfolio' ? (
+            <PortfolioSection
+              onInspectWork={setSelectedWork}
+              shouldReduceMotion={shouldReduceMotion}
+              portfolioItems={siteContent.portfolios}
+            />
+          ) : null}
 
-        <PortfolioSection
-          onInspectWork={setSelectedWork}
-          shouldReduceMotion={shouldReduceMotion}
-        />
+          {activeSection === 'work' ? (
+            <WorkSection
+              shouldReduceMotion={shouldReduceMotion}
+              projects={siteContent.projects}
+              onInspectWork={setSelectedWork}
+            />
+          ) : null}
 
-        <ProcessSection shouldReduceMotion={shouldReduceMotion} />
+          {activeSection === 'process' ? <ProcessSection shouldReduceMotion={shouldReduceMotion} /> : null}
+          {activeSection === 'team' ? (
+            <TeamSection shouldReduceMotion={shouldReduceMotion} team={siteContent.founders} />
+          ) : null}
+          {activeSection === 'contact' ? (
+            <ContactSection
+              isSubmitting={isSubmitting}
+              handleContactSubmit={handleContactSubmit}
+              submittedName={submittedName}
+              submitError={submitError}
+              onResetSuccess={() => setSubmittedName('')}
+              shouldReduceMotion={shouldReduceMotion}
+              contact={siteContent.contact}
+            />
+          ) : null}
 
-        <TeamSection shouldReduceMotion={shouldReduceMotion} />
+          {activeSection === 'admin' ? (
+            <AdminSection content={siteContent} onSave={setSiteContent} shouldReduceMotion={shouldReduceMotion} />
+          ) : null}
 
-        <ContactSection
-          isSubmitting={isSubmitting}
-          handleContactSubmit={handleContactSubmit}
-          submittedName={submittedName}
-          submitError={submitError}
-          onResetSuccess={() => setSubmittedName('')}
-          shouldReduceMotion={shouldReduceMotion}
-        />
+          <Footer scrollToSection={scrollToSection} shouldReduceMotion={shouldReduceMotion} />
+        </motion.div>
+
+        {siteTabs.map((tab) =>
+          tab.target === activeSection ? null : (
+            <div
+              key={tab.target}
+              id={`section-panel-${tab.target}`}
+              role="tabpanel"
+              aria-labelledby={`section-tab-${tab.target}`}
+              hidden
+            />
+          ),
+        )}
       </main>
-
-      <Footer scrollToSection={scrollToSection} shouldReduceMotion={shouldReduceMotion} />
 
       <WorkModal
         work={selectedWork}
@@ -214,17 +277,44 @@ function App() {
 
 function Navigation({
   activeSection,
-  mobileOpen,
   scrollToSection,
-  setMobileOpen,
   shouldReduceMotion,
 }: {
   activeSection: string
-  mobileOpen: boolean
   scrollToSection: (target: string) => void
-  setMobileOpen: (value: boolean) => void
   shouldReduceMotion: boolean
 }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const activeTabRef = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({
+      behavior: shouldReduceMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    })
+  }, [activeSection, shouldReduceMotion])
+
+  const focusTab = (target: string) => {
+    setMobileMenuOpen(false)
+    scrollToSection(target)
+    window.requestAnimationFrame(() => document.getElementById(`section-tab-${target}`)?.focus())
+  }
+
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, target: string) => {
+    const currentIndex = siteTabs.findIndex((tab) => tab.target === target)
+    let nextIndex = currentIndex
+
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % siteTabs.length
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + siteTabs.length) % siteTabs.length
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = siteTabs.length - 1
+    else return
+
+    event.preventDefault()
+    focusTab(siteTabs[nextIndex].target)
+  }
+
   return (
     <motion.header
       className="fixed inset-x-0 top-0 z-40 px-5 py-4 sm:px-8 lg:px-14"
@@ -233,29 +323,37 @@ function Navigation({
       transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       style={revealStyle}
     >
-      <nav
-        className="mx-auto flex max-w-7xl items-center justify-between gap-4"
-        aria-label="Main navigation"
-      >
-        <button
-          type="button"
-          onClick={() => scrollToSection('home')}
-          className="studio-nav-bar group inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full px-3.5 pr-4 text-left text-[#f5f5f7]"
-          aria-label="CodeForgers home"
-        >
-          <CodeForgersMark className="h-7 w-7 transition-transform duration-300 group-hover:scale-105" />
-          <span className="text-[15px] font-semibold tracking-tight">CodeForgers</span>
-        </button>
+      <nav className="relative mx-auto flex max-w-7xl items-center justify-between gap-3" aria-label="Main navigation">
+          <button
+            type="button"
+            onClick={() => scrollToSection('home')}
+            className="studio-nav-bar group inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full px-3.5 pr-4 text-left text-[#f5f5f7]"
+            aria-label="CodeForgers home"
+          >
+            <CodeForgersMark className="h-7 w-7 transition-transform duration-300 group-hover:scale-105" />
+            <span className="text-[15px] font-semibold tracking-tight">CodeForgers</span>
+          </button>
 
-        <div className="studio-nav-bar hidden items-center gap-1 rounded-full p-1 md:flex">
-          {navItems.map((item) => {
+        <div
+          role="tablist"
+          aria-label="Site sections"
+          className="studio-nav-bar hidden items-center gap-1 rounded-full p-1 lg:flex"
+        >
+          {siteTabs.filter((item) => item.target !== 'admin').map((item) => {
             const isActive = activeSection === item.target
             return (
               <button
                 key={item.target}
+                id={`section-tab-${item.target}`}
+                ref={isActive ? activeTabRef : undefined}
                 type="button"
                 onClick={() => scrollToSection(item.target)}
-                className={`relative min-h-9 cursor-pointer rounded-full border-0 px-4 py-1.5 text-[13px] font-medium transition-colors ${
+                onKeyDown={(event) => handleTabKeyDown(event, item.target)}
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`section-panel-${item.target}`}
+                tabIndex={isActive ? 0 : -1}
+                className={`relative inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 px-3 py-1.5 text-[12px] font-medium transition-colors sm:px-4 sm:text-[13px] ${
                   isActive ? 'text-[#08090c]' : 'text-[#9499a6] hover:text-[#f5f5f7]'
                 }`}
               >
@@ -272,46 +370,52 @@ function Navigation({
           })}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           <button
+            id="section-tab-admin"
             type="button"
-            onClick={() => scrollToSection('contact')}
-            className="studio-btn-primary hidden min-h-11 cursor-pointer items-center gap-2 rounded-full border-0 px-5 text-[13px] font-semibold md:inline-flex"
+            onClick={() => focusTab('admin')}
+            className="studio-nav-bar grid h-11 w-11 cursor-pointer place-items-center rounded-full text-[#f5f5f7] transition-colors hover:border-[#d96b38]/50 hover:text-[#e8aa84]"
+            aria-label="Admin sign in"
+            aria-controls="section-panel-admin"
+            title="Admin"
           >
-            Start a project
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </button>
-
           <button
             type="button"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="studio-nav-bar grid h-11 w-11 cursor-pointer place-items-center rounded-full text-[#f5f5f7] md:hidden"
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileOpen}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className="studio-nav-bar grid h-11 w-11 cursor-pointer place-items-center rounded-full text-[#f5f5f7] lg:hidden"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
           >
-            {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+            {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
       </nav>
-
       <AnimatePresence>
-        {mobileOpen ? (
+        {mobileMenuOpen ? (
           <motion.div
-            className="studio-nav-bar mt-3 grid gap-1.5 rounded-2xl p-3 md:hidden"
+            className="studio-nav-bar mx-auto mt-3 grid max-w-7xl grid-cols-2 gap-2 rounded-2xl p-3 lg:hidden"
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
             transition={shouldReduceMotion ? { duration: 0.01 } : spring}
+            role="tablist"
+            aria-label="Site sections"
           >
-            {navItems.map((item) => (
+            {siteTabs.filter((tab) => tab.target !== 'admin').map((tab) => (
               <button
-                key={item.target}
+                key={tab.target}
+                id={`mobile-section-tab-${tab.target}`}
                 type="button"
-                onClick={() => scrollToSection(item.target)}
-                className="flex min-h-11 cursor-pointer items-center justify-between rounded-xl px-4 text-left text-sm font-medium text-[#f5f5f7] transition-colors hover:bg-white/[0.06]"
+                role="tab"
+                aria-selected={activeSection === tab.target}
+                aria-controls={`section-panel-${tab.target}`}
+                onClick={() => focusTab(tab.target)}
+                className={`min-h-11 rounded-xl px-3 text-left text-sm font-medium ${activeSection === tab.target ? 'bg-white text-[#08090c]' : 'text-[#a5a8b2] hover:bg-white/[0.06] hover:text-white'}`}
               >
-                <span>{item.label}</span>
-                <ArrowRight className="h-4 w-4 text-[#9499a6]" aria-hidden="true" />
+                {tab.label}
               </button>
             ))}
           </motion.div>
@@ -474,9 +578,11 @@ function MarqueeStrip() {
 function ServicesSection({
   scrollToSection,
   shouldReduceMotion,
+  serviceItems,
 }: {
   scrollToSection: (target: string) => void
   shouldReduceMotion: boolean
+  serviceItems: EditableService[]
 }) {
   return (
     <section id="services" className="relative px-6 py-24 sm:px-10 lg:px-16 lg:py-32">
@@ -488,40 +594,40 @@ function ServicesSection({
           shouldReduceMotion={shouldReduceMotion}
         />
 
-        <div className="mt-14 grid gap-5 md:grid-cols-2">
-          {services.map((service, index) => {
-            const Icon = service.icon
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-14 sm:gap-5">
+          {serviceItems.map((service, index) => {
+            const Icon = services[index % services.length].icon
             return (
               <Reveal key={service.title} delay={index * 0.06} shouldReduceMotion={shouldReduceMotion}>
-                <SpotlightPanel disabled={shouldReduceMotion} className="h-full p-7 sm:p-8">
-                  <div className="flex h-full flex-col justify-between gap-6">
+                <SpotlightPanel disabled={shouldReduceMotion} className="h-full p-3.5 sm:p-8">
+                  <div className="flex h-full flex-col justify-between gap-4 sm:gap-6">
                     <div>
                       <div className="flex items-center justify-between gap-4">
-                        <div className="grid h-11 w-11 place-items-center rounded-xl border border-white/12 bg-white/[0.04] text-[#f5f5f7]">
-                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        <div className="grid h-9 w-9 place-items-center rounded-xl border border-white/12 bg-white/[0.04] text-[#f5f5f7] sm:h-11 sm:w-11">
+                          <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                         </div>
-                        <span className="font-mono-index text-xs text-[#9499a6]">
+                        <span className="font-mono-index text-right text-[9px] leading-tight text-[#9499a6] sm:text-xs">
                           {service.index} · {service.category}
                         </span>
                       </div>
 
-                      <h3 className="mt-6 text-2xl font-semibold tracking-tight text-[#f5f5f7]">
+                      <h3 className="mt-4 text-base font-semibold leading-tight tracking-tight text-[#f5f5f7] sm:mt-6 sm:text-2xl">
                         {service.title}
                       </h3>
-                      <p className="mt-3 text-sm leading-relaxed text-[#9499a6]">
+                      <p className="mt-2 text-xs leading-relaxed text-[#9499a6] sm:mt-3 sm:text-sm">
                         {service.description}
                       </p>
-                      <p className="mt-3 text-xs leading-relaxed text-[#f5f5f7]/60">
+                      <p className="mt-3 hidden text-xs leading-relaxed text-[#f5f5f7]/60 sm:block">
                         {service.deliverables}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-                      <div className="flex flex-wrap gap-2">
-                        {service.capabilities.map((cap) => (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 sm:gap-3 sm:pt-5">
+                      <div className="flex flex-wrap gap-1 sm:gap-2">
+                        {service.capabilities.slice(0, 2).map((cap) => (
                           <span
                             key={cap}
-                            className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#f5f5f7]/75"
+                            className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-1 text-[9px] font-medium leading-tight text-[#f5f5f7]/75 sm:px-3 sm:text-xs"
                           >
                             {cap}
                           </span>
@@ -530,7 +636,7 @@ function ServicesSection({
                       <button
                         type="button"
                         onClick={() => scrollToSection('contact')}
-                        className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-xs font-semibold text-[#f5f5f7] transition-colors hover:text-[#d96b38]"
+                        className="inline-flex min-h-8 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[11px] font-semibold text-[#f5f5f7] transition-colors hover:text-[#d96b38] sm:text-xs"
                       >
                         Inquire
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -550,9 +656,11 @@ function ServicesSection({
 function PortfolioSection({
   onInspectWork,
   shouldReduceMotion,
+  portfolioItems,
 }: {
   onInspectWork: (work: Work) => void
   shouldReduceMotion: boolean
+  portfolioItems: Work[]
 }) {
   return (
     <section
@@ -561,14 +669,14 @@ function PortfolioSection({
     >
       <div className="mx-auto max-w-7xl">
         <SectionHeading
-          eyebrow="Featured Work"
-          title="Real showcases engineered for live production."
-          copy="Hover over a project frame to preview its motion choreography, or open the interactive inspection view."
+          eyebrow="Founder Portfolios"
+          title="Meet the people behind the forge."
+          copy="Explore our personal portfolios and the systems, interfaces, and experiments we build."
           shouldReduceMotion={shouldReduceMotion}
         />
 
-        <div className="mt-14 grid gap-7 lg:grid-cols-2">
-          {works.map((work, index) => (
+        <div className="mt-8 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-5 lg:gap-7">
+          {portfolioItems.map((work, index) => (
             <Reveal key={work.id} delay={index * 0.08} shouldReduceMotion={shouldReduceMotion}>
               <WorkFrame
                 work={work}
@@ -578,6 +686,44 @@ function PortfolioSection({
             </Reveal>
           ))}
         </div>
+      </div>
+    </section>
+  )
+}
+
+function WorkSection({
+  shouldReduceMotion,
+  projects,
+  onInspectWork,
+}: {
+  shouldReduceMotion: boolean
+  projects: Work[]
+  onInspectWork: (work: Work) => void
+}) {
+  return (
+    <section id="work" className="relative px-6 py-24 sm:px-10 lg:px-16 lg:py-32">
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading
+          eyebrow="Selected Work"
+          title="A space for what we forge next."
+          copy="Client projects and case studies will appear here as they are ready to share."
+          shouldReduceMotion={shouldReduceMotion}
+        />
+        {projects.length ? (
+          <div className="mt-8 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-7">
+            {projects.map((work) => (
+              <WorkFrame key={work.id} work={work} onInspect={() => onInspectWork(work)} shouldReduceMotion={shouldReduceMotion} />
+            ))}
+          </div>
+        ) : (
+          <SpotlightPanel disabled={shouldReduceMotion} className="mt-10 min-h-56 p-6 sm:mt-14 sm:p-10">
+            <div className="flex min-h-40 flex-col items-start justify-center">
+              <p className="font-mono-index text-[10px] uppercase tracking-[0.2em] text-[#d96b38]">No projects published yet</p>
+              <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#f5f5f7] sm:text-2xl">The workbench is ready.</h3>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#9499a6]">New client work will be added here as each project is approved for launch.</p>
+            </div>
+          </SpotlightPanel>
+        )}
       </div>
     </section>
   )
@@ -746,10 +892,10 @@ function ProcessSection({ shouldReduceMotion }: { shouldReduceMotion: boolean })
             />
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {processSteps.map((step, index) => (
               <Reveal key={step.step} delay={index * 0.08} shouldReduceMotion={shouldReduceMotion}>
-                <SpotlightPanel disabled={shouldReduceMotion} className="h-full p-6">
+                <SpotlightPanel disabled={shouldReduceMotion} className="h-full p-4 sm:p-6">
                   <div className="flex items-center justify-between">
                     <span className="font-mono-index inline-grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-xs font-medium text-[#f5f5f7]">
                       {step.step}
@@ -758,10 +904,10 @@ function ProcessSection({ shouldReduceMotion }: { shouldReduceMotion: boolean })
                       {step.label}
                     </span>
                   </div>
-                  <h3 className="mt-6 text-lg font-semibold tracking-tight text-[#f5f5f7]">
+                  <h3 className="mt-4 text-sm font-semibold leading-tight tracking-tight text-[#f5f5f7] sm:mt-6 sm:text-lg">
                     {step.title}
                   </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#9499a6]">{step.copy}</p>
+                  <p className="mt-2.5 text-xs leading-relaxed text-[#9499a6] sm:text-sm">{step.copy}</p>
                 </SpotlightPanel>
               </Reveal>
             ))}
@@ -772,7 +918,7 @@ function ProcessSection({ shouldReduceMotion }: { shouldReduceMotion: boolean })
   )
 }
 
-function TeamSection({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
+function TeamSection({ shouldReduceMotion, team }: { shouldReduceMotion: boolean; team: EditableSiteContent['founders'] }) {
   return (
     <section
       id="team"
@@ -786,14 +932,14 @@ function TeamSection({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
           shouldReduceMotion={shouldReduceMotion}
         />
 
-        <div className="mt-14 grid gap-7 md:grid-cols-2">
-          {founders.map((founder, index) => (
+        <div className="mt-8 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:mt-14 sm:gap-7">
+          {team.map((founder, index) => (
             <Reveal key={founder.name} delay={index * 0.08} shouldReduceMotion={shouldReduceMotion}>
-              <SpotlightPanel disabled={shouldReduceMotion} className="group h-full p-7 sm:p-9">
+              <SpotlightPanel disabled={shouldReduceMotion} className="group h-full p-4 sm:p-9">
                 <div className="flex h-full flex-col justify-between">
                   <div>
-                    <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-                      <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-white/14 bg-[#08090c] sm:h-32 sm:w-32">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/14 bg-[#08090c] sm:h-32 sm:w-32 sm:rounded-2xl">
                         <img
                           src={founder.image}
                           alt={founder.name}
@@ -802,17 +948,17 @@ function TeamSection({ shouldReduceMotion }: { shouldReduceMotion: boolean }) {
                         />
                       </div>
                       <div>
-                        <p className="font-mono-index text-[11px] uppercase tracking-[0.18em] text-[#d96b38]">
+                        <p className="font-mono-index text-[8px] uppercase leading-relaxed tracking-[0.12em] text-[#d96b38] sm:text-[11px] sm:tracking-[0.18em]">
                           {founder.role}
                         </p>
-                        <h3 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#f5f5f7]">
+                        <h3 className="mt-1.5 text-base font-semibold leading-tight tracking-tight text-[#f5f5f7] sm:text-2xl">
                           {founder.name}
                         </h3>
-                        <p className="mt-1 text-xs font-medium text-[#9499a6]">{founder.specialty}</p>
+                        <p className="mt-1 text-[10px] font-medium leading-relaxed text-[#9499a6] sm:text-xs">{founder.specialty}</p>
                       </div>
                     </div>
 
-                    <p className="mt-6 text-sm leading-relaxed text-[#f5f5f7]/75">
+                    <p className="mt-4 text-xs leading-relaxed text-[#f5f5f7]/75 sm:mt-6 sm:text-sm">
                       {founder.description}
                     </p>
                   </div>
@@ -854,6 +1000,7 @@ function ContactSection({
   submitError,
   onResetSuccess,
   shouldReduceMotion,
+  contact,
 }: {
   isSubmitting: boolean
   handleContactSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -861,6 +1008,7 @@ function ContactSection({
   submitError: string
   onResetSuccess: () => void
   shouldReduceMotion: boolean
+  contact: EditableSiteContent['contact']
 }) {
   return (
     <section id="contact" className="relative px-6 pb-28 pt-24 sm:px-10 lg:px-16 lg:pt-32">
@@ -872,18 +1020,17 @@ function ContactSection({
           shouldReduceMotion={shouldReduceMotion}
         />
 
-        <div className="mt-14 grid gap-8 lg:grid-cols-[0.88fr_1.12fr]">
+        <div className="mt-8 grid gap-5 sm:mt-14 lg:grid-cols-[0.88fr_1.12fr]">
           <Reveal shouldReduceMotion={shouldReduceMotion}>
-            <div className="grid gap-4">
+            <div className="contact-details-grid grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-1">
               <ContactRow icon={Mail} title="Email">
-                <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+                <a href={`mailto:${contact.email}`}>{contact.email}</a>
               </ContactRow>
               <ContactRow icon={Phone} title="Phone">
-                <a href="tel:+919781010283">{contactPhones[0]}</a>
-                <a href="tel:+916280962201">{contactPhones[1]}</a>
+                {contact.phones.map((phone) => <a key={phone} href={`tel:${phone.replace(/\s/g, '')}`}>{phone}</a>)}
               </ContactRow>
               <ContactRow icon={MapPin} title="Location">
-                <span>{locationLabel}</span>
+                <span>{contact.location}</span>
               </ContactRow>
               <ContactRow icon={InstagramIcon} title="Instagram">
                 <a href={instagramUrl} target="_blank" rel="noreferrer">
@@ -891,7 +1038,7 @@ function ContactSection({
                 </a>
               </ContactRow>
 
-              <SpotlightPanel disabled={shouldReduceMotion} className="p-5">
+              <SpotlightPanel disabled={shouldReduceMotion} className="col-span-2 p-4 sm:p-5 lg:col-span-1">
                 <p className="text-sm font-semibold text-[#f5f5f7]">What happens next</p>
                 <p className="mt-2 text-sm leading-relaxed text-[#9499a6]">
                   Your message will be sent securely and directly to our team. We&apos;ll receive it instantly and reply

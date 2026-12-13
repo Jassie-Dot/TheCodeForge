@@ -60,7 +60,8 @@ export type FloatingContact = {
 
 export const navItems: NavItem[] = [
   { label: 'Services', target: 'services' },
-  { label: 'Work', target: 'portfolio' },
+  { label: 'Work', target: 'work' },
+  { label: 'Portfolio', target: 'portfolio' },
   { label: 'Process', target: 'process' },
   { label: 'Team', target: 'team' },
   { label: 'Contact', target: 'contact' },

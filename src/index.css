@@ -74,6 +74,35 @@ button {
   backdrop-filter: blur(20px) saturate(135%);
 }
 
+.section-tabs {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.section-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .contact-details-grid .studio-surface {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .contact-details-grid .studio-surface > div:first-child {
+    width: 34px;
+    height: 34px;
+  }
+
+  .contact-details-grid .studio-surface a,
+  .contact-details-grid .studio-surface span {
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+}
+
 .studio-surface {
   border: 1px solid var(--cf-border);
   background: rgba(16, 18, 23, 0.76);

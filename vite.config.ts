@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createChatCompletion, type PublicChatMessage, type ResponseMode } from './api/chat-core'
+import { localAdminApi } from './api/local-admin'
 
 const defaultElevenLabsVoiceId = 'JBFqnCBsd6RMkjVDRZzb'
 const defaultElevenLabsTtsModel = 'eleven_flash_v2_5'
@@ -201,6 +202,11 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       localGroqApi(groqApiKey, groqModel),
+      localAdminApi({
+        uri: env.MONGODB_URI,
+        username: env.CODEFORGERS_ADMIN_USERNAME,
+        password: env.CODEFORGERS_ADMIN_PASSWORD,
+      }),
       localElevenLabsApi({
         apiKey: elevenLabsApiKey,
         ttsModel: elevenLabsTtsModel,
