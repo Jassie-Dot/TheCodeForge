@@ -1,8 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { MongoClient, type Collection } from 'mongodb'
-import { defaultSiteContent, type EditableSiteContent } from '../src/lib/site-content.js'
+import { defaultSiteContent, projectsSeedVersion, type EditableSiteContent } from '../src/lib/site-content.js'
 
-type StoredSiteContent = { _id: string; content: EditableSiteContent }
+type StoredSiteContent = { _id: string; content: EditableSiteContent; projectsSeedVersion?: number }
 
 let mongoConnection: Promise<MongoClient> | undefined
 
@@ -16,12 +16,22 @@ function getCollection(): Promise<Collection<StoredSiteContent>> {
 export async function readSiteContent() {
   const collection = await getCollection()
   const document = await collection.findOne({ _id: 'main' })
-  return document?.content ?? defaultSiteContent
+  if (!document) return defaultSiteContent
+
+  let content = document.content ?? defaultSiteContent
+  if (document.projectsSeedVersion !== projectsSeedVersion) {
+    if (!content.projects?.length) content = { ...content, projects: defaultSiteContent.projects }
+    await collection.updateOne(
+      { _id: 'main' },
+      { $set: { content, projectsSeedVersion } },
+    )
+  }
+  return content
 }
 
 export async function writeSiteContent(content: EditableSiteContent) {
   const collection = await getCollection()
-  await collection.updateOne({ _id: 'main' }, { $set: { content } }, { upsert: true })
+  await collection.updateOne({ _id: 'main' }, { $set: { content, projectsSeedVersion } }, { upsert: true })
 }
 
 function sameSecret(received: unknown, expected: string) {

@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual, createHash } from 'node:crypt
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MongoClient } from 'mongodb'
 import type { Plugin } from 'vite'
-import { defaultSiteContent, type EditableSiteContent } from '../src/lib/site-content'
+import { defaultSiteContent, projectsSeedVersion, type EditableSiteContent } from '../src/lib/site-content'
 
 type AdminOptions = { uri?: string; username?: string; password?: string }
 
@@ -42,7 +42,7 @@ export function localAdminApi(options: AdminOptions): Plugin {
       connecting ??= new MongoClient(options.uri, { serverSelectionTimeoutMS: 8000 }).connect()
       client = await connecting
     }
-    return client.db('codeforgers').collection<{ _id: string; content: EditableSiteContent }>('siteContent')
+    return client.db('codeforgers').collection<{ _id: string; content: EditableSiteContent; projectsSeedVersion?: number }>('siteContent')
   }
 
   function sessionToken(expiry: string) {
@@ -71,7 +71,16 @@ export function localAdminApi(options: AdminOptions): Plugin {
           if (path === '/api/site-content' && request.method === 'GET') {
             const docs = await collection()
             const saved = await docs.findOne({ _id: 'main' })
-            send(response, 200, saved?.content ?? defaultSiteContent)
+            if (!saved) {
+              send(response, 200, defaultSiteContent)
+              return
+            }
+            let content = saved.content ?? defaultSiteContent
+            if (saved.projectsSeedVersion !== projectsSeedVersion) {
+              if (!content.projects?.length) content = { ...content, projects: defaultSiteContent.projects }
+              await docs.updateOne({ _id: 'main' }, { $set: { content, projectsSeedVersion } })
+            }
+            send(response, 200, content)
             return
           }
 
@@ -111,12 +120,21 @@ export function localAdminApi(options: AdminOptions): Plugin {
             const docs = await collection()
             if (request.method === 'GET') {
               const saved = await docs.findOne({ _id: 'main' })
-              send(response, 200, saved?.content ?? defaultSiteContent)
+              if (!saved) {
+                send(response, 200, defaultSiteContent)
+                return
+              }
+              let content = saved.content ?? defaultSiteContent
+              if (saved.projectsSeedVersion !== projectsSeedVersion) {
+                if (!content.projects?.length) content = { ...content, projects: defaultSiteContent.projects }
+                await docs.updateOne({ _id: 'main' }, { $set: { content, projectsSeedVersion } })
+              }
+              send(response, 200, content)
               return
             }
             if (request.method === 'PUT') {
               const body = await readJson(request)
-              await docs.updateOne({ _id: 'main' }, { $set: { content: body as unknown as EditableSiteContent } }, { upsert: true })
+              await docs.updateOne({ _id: 'main' }, { $set: { content: body as unknown as EditableSiteContent, projectsSeedVersion } }, { upsert: true })
               send(response, 200, { saved: true })
               return
             }
