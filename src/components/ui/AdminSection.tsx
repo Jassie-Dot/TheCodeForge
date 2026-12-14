@@ -13,6 +13,19 @@ const sections: { key: SectionKey; label: string; description: string }[] = [
   { key: 'contact', label: 'Contact', description: 'Update public contact details.' },
 ]
 
+async function readApiResponse<T>(response: Response): Promise<T> {
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!contentType.includes('application/json')) {
+    if (response.status === 404) {
+      throw new Error('Admin API routes are missing from this Vercel deployment. Redeploy the latest source with the /api functions included.')
+    }
+    throw new Error(`Admin API returned ${response.status}. Check the Vercel function logs and environment variables.`)
+  }
+  const data = await response.json() as T & { error?: string }
+  if (!response.ok) throw new Error(data.error || `Admin API returned ${response.status}.`)
+  return data
+}
+
 const newWork = (id: string): Work => ({
   id, title: 'New project', subtitle: 'Project category', description: '', href: '', image: '', video: '', tags: [], stack: [],
 })
@@ -37,9 +50,9 @@ export function AdminSection({
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
-    fetch('/api/admin/session').then((response) => response.json())
+    fetch('/api/admin/session').then(readApiResponse<{ authenticated?: boolean }>)
       .then((data: { authenticated?: boolean }) => setAuthenticated(Boolean(data.authenticated)))
-      .catch(() => setError('Admin API is unavailable. Start the local Vite server and check .env.local.'))
+      .catch((cause) => setError(cause instanceof Error ? cause.message : 'Admin API is unavailable.'))
       .finally(() => setCheckingSession(false))
   }, [])
 
@@ -51,11 +64,8 @@ export function AdminSection({
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       })
-      const data = await response.json() as { error?: string; authenticated?: boolean }
-      if (!response.ok) throw new Error(data.error || 'Sign in failed.')
-      const savedResponse = await fetch('/api/admin/content')
-      if (!savedResponse.ok) throw new Error((await savedResponse.json()).error || 'Could not load saved content.')
-      const savedContent = await savedResponse.json() as EditableSiteContent
+      await readApiResponse<{ authenticated?: boolean }>(response)
+      const savedContent = await readApiResponse<EditableSiteContent>(await fetch('/api/admin/content'))
       onSave(savedContent)
       setDraft(savedContent)
       setAuthenticated(true)
@@ -108,8 +118,7 @@ export function AdminSection({
       const response = await fetch('/api/admin/content', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
       })
-      const data = await response.json() as { error?: string }
-      if (!response.ok) throw new Error(data.error || 'Save failed.')
+      await readApiResponse<{ saved?: boolean }>(response)
       onSave(draft)
       setSaved(true)
     } catch (cause) {
