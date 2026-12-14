@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { readSiteContent } from './_admin-core'
+import { readSiteContent } from './_admin-core.js'
 
 type VercelRequest = IncomingMessage & { method?: string }
 

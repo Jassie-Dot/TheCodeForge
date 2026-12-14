@@ -1,6 +1,6 @@
-import { defaultProjects, founders, services, works, type Founder, type Service, type Work } from '../data/codeforgers'
-import { contactEmail, contactPhones } from './contact'
-import { locationLabel } from '../data/codeforgers'
+import { defaultProjects, founders, services, works, type Founder, type Service, type Work } from '../data/codeforgers.js'
+import { contactEmail, contactPhones } from './contact.js'
+import { locationLabel } from '../data/codeforgers.js'
 
 export type EditableService = Omit<Service, 'icon'>
 

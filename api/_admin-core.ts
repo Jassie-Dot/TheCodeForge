@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { MongoClient, type Collection } from 'mongodb'
-import { defaultSiteContent, type EditableSiteContent } from '../src/lib/site-content'
+import { defaultSiteContent, type EditableSiteContent } from '../src/lib/site-content.js'
 
 type StoredSiteContent = { _id: string; content: EditableSiteContent }
 

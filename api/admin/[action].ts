@@ -7,7 +7,7 @@ import {
   isEditableContent,
   readSiteContent,
   writeSiteContent,
-} from '../_admin-core'
+} from '../_admin-core.js'
 
 type VercelRequest = IncomingMessage & {
   method?: string
