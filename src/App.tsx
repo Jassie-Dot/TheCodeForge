@@ -84,13 +84,13 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    fetch('/api/site-content')
+    fetch('/api/site-content', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: EditableSiteContent | null) => {
         if (!data) return
         setSiteContent({
           ...data,
-          projects: data.projects?.length ? data.projects : defaultSiteContent.projects,
+          projects: Array.isArray(data.projects) ? data.projects : defaultSiteContent.projects,
         })
         setContentRevision((rev) => rev + 1)
       })

@@ -1,4 +1,4 @@
-import { defaultProjects, founders, services, works, type Founder, type Service, type Work } from '../data/codeforgers.js'
+import { founders, services, works, type Founder, type Service, type Work } from '../data/codeforgers.js'
 import { contactEmail, contactPhones } from './contact.js'
 import { locationLabel } from '../data/codeforgers.js'
 
@@ -19,6 +19,6 @@ export const defaultSiteContent: EditableSiteContent = {
   }),
   founders,
   portfolios: works,
-  projects: defaultProjects,
+  projects: [],
   contact: { email: contactEmail, phones: contactPhones, location: locationLabel },
 }
