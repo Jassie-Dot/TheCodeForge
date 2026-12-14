@@ -1334,7 +1334,7 @@ function Footer({
 
         <motion.p
           style={{ y: giantY }}
-          className="pointer-events-none mt-10 select-none text-center text-[clamp(3.2rem,14vw,11rem)] font-bold leading-none tracking-[-0.04em] text-white/[0.03]"
+          className="pointer-events-none mt-10 select-none bg-gradient-to-r from-white/20 via-[#d96b38]/50 to-white/20 bg-clip-text text-center text-[clamp(3.2rem,14vw,11rem)] font-bold leading-none tracking-[-0.04em] text-transparent drop-shadow-[0_0_36px_rgba(217,107,56,0.16)]"
           aria-hidden="true"
         >
           CodeForgers
