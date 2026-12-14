@@ -335,11 +335,10 @@ function Navigation({
           <button
             type="button"
             onClick={() => scrollToSection('home')}
-            className="studio-nav-bar group inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full px-3.5 pr-4 text-left text-[#f5f5f7]"
+            className="studio-nav-bar group inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-left text-[#f5f5f7]"
             aria-label="CodeForgers home"
           >
-            <CodeForgersMark className="h-7 w-7 transition-transform duration-300 group-hover:scale-105" />
-            <span className="text-[15px] font-semibold tracking-tight">CodeForgers</span>
+            <CodeForgersMark className="h-9 w-[170px] transition-transform duration-300 group-hover:scale-[1.02]" />
           </button>
 
         <div
@@ -1276,10 +1275,10 @@ function Footer({
             <button
               type="button"
               onClick={() => scrollToSection('home')}
-              className="inline-flex cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-[#f5f5f7]"
+              className="inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-[#f5f5f7]"
+              aria-label="CodeForgers home"
             >
-              <CodeForgersMark className="h-7 w-7" />
-              <span className="text-xl font-semibold tracking-tight">CodeForgers</span>
+              <CodeForgersMark className="h-12 w-[208px]" />
             </button>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#9499a6]">
               Modern websites, web applications, e-commerce solutions, and digital experiences for startups, creators
